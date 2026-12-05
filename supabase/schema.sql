@@ -74,3 +74,9 @@ alter table missions enable row level security;
 alter table activities enable row level security;
 alter table receipts enable row level security;
 alter table commitments enable row level security;
+
+-- Newer Supabase projects don't auto-grant table access to the API roles.
+-- The backend uses the service_role key only; anon/authenticated get nothing.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
