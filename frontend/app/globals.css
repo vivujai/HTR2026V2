@@ -49,3 +49,112 @@ body {
 .input {
   @apply w-full rounded-xl border border-mist-200 bg-white px-3 py-2.5 outline-none focus:border-leaf-500 focus:ring-2 focus:ring-leaf-200;
 }
+
+/* ---------- High-tech polish: ambient light, glow, motion. All motion is off under reduced-motion. ---------- */
+
+/* Slow-drifting aurora and a faint tech grid behind the whole app. */
+body {
+  background:
+    radial-gradient(60vw 60vh at 10% 0%, rgba(195, 238, 220, 0.55), transparent 60%),
+    radial-gradient(50vw 50vh at 100% 100%, rgba(35, 36, 107, 0.28), transparent 60%),
+    var(--color-leaf-500);
+  background-attachment: fixed;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  animation: grid-drift 40s linear infinite;
+}
+@keyframes grid-drift {
+  to { transform: translate(40px, 40px); }
+}
+
+::selection { background: var(--color-leaf-200); color: var(--color-navy-900); }
+
+/* Glowing keyboard focus ring. */
+:focus-visible {
+  outline: 2px solid var(--color-leaf-400);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(79, 211, 161, 0.25);
+}
+
+/* Thin themed scrollbars. */
+* { scrollbar-width: thin; scrollbar-color: var(--color-mist-300) transparent; }
+
+/* Cards lift and pick up a green edge glow on hover. */
+.card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.25s;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-leaf-200);
+  box-shadow: 0 10px 30px rgba(35, 36, 107, 0.12), 0 0 0 1px rgba(79, 211, 161, 0.25), 0 0 24px rgba(79, 211, 161, 0.15);
+}
+
+/* Buttons: light sweep on hover, glow, press-in. */
+.btn, .btn-outline { position: relative; overflow: hidden; isolation: isolate; }
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn:hover:not(:disabled)::after { transform: translateX(120%); }
+.btn:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(35, 36, 107, 0.35), 0 0 0 3px rgba(79, 211, 161, 0.3); }
+.btn:active:not(:disabled), .btn-outline:active { transform: scale(0.97); }
+
+.input { transition: border-color 0.2s, box-shadow 0.2s; }
+.input:focus { box-shadow: 0 0 0 4px rgba(79, 211, 161, 0.2), 0 0 18px rgba(79, 211, 161, 0.25); }
+
+/* Progress bars get a moving light stripe and glowing tip. */
+[role="progressbar"] > div {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 12px rgba(79, 211, 161, 0.6);
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[role="progressbar"] > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 2.2s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* Sidebar badges pulse softly. */
+.badge { transition: transform 0.2s, box-shadow 0.2s; }
+.badge:hover { transform: scale(1.08); box-shadow: 0 0 14px rgba(79, 211, 161, 0.55); }
+
+/* Scan line that sweeps across the top of the screen on each tab change. */
+.scanline {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--color-leaf-400), #fff, var(--color-leaf-400), transparent);
+  box-shadow: 0 0 12px var(--color-leaf-400);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .card:hover, .btn:active, .btn-outline:active, .badge:hover { transform: none; }
+}
