@@ -460,3 +460,13 @@ def friend_profile(friend_id: str, user=Depends(current_user)):
             if other:
                 return _profile(other)
     raise HTTPException(404, "Friend not found")
+
+
+@app.get("/leaderboard")
+def leaderboard(user=Depends(current_user)):
+    """You and your accepted friends, ranked by XP. Shows only what friends already see."""
+    rows = [{**_friend_card(user), "me": True}] + [
+        {k: f[k] for k in ("id", "name", "email", "level", "total_xp")} | {"me": False}
+        for f in list_friends(user)["friends"]]
+    rows.sort(key=lambda r: (-r["total_xp"], not r["me"]))
+    return [{**r, "rank": i + 1} for i, r in enumerate(rows)]

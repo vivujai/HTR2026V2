@@ -86,3 +86,20 @@ def test_strangers_cannot_touch_others_requests():
     assert c.post(f"/friends/{req_id}/accept", headers=mallory).status_code == 404
     assert c.delete(f"/friends/{req_id}", headers=mallory).status_code == 404
     assert c.get("/friends", headers=i).json()["incoming"][0]["id"] == req_id
+
+
+def test_leaderboard_ranks_me_with_accepted_friends_only():
+    _, j = _user("jo@example.com")
+    _, k = _user("kim@example.com")
+    _, stranger = _user("lou@example.com")
+    _, pending = _user("max@example.com")
+    c.post("/activities/log", json={"text": "biked 10 km instead of driving"}, headers=k)
+    c.post("/activities/log", json={"text": "biked 10 km instead of driving"}, headers=stranger)
+    c.post("/friends/request", json={"email": "kim@example.com"}, headers=j)
+    c.post(f"/friends/{c.get('/friends', headers=k).json()['incoming'][0]['id']}/accept", headers=k)
+    c.post("/friends/request", json={"email": "max@example.com"}, headers=j)  # never accepted
+
+    board = c.get("/leaderboard", headers=j).json()
+    assert [(r["rank"], r["email"], r["me"]) for r in board] == [(1, "kim@example.com", False), (2, "jo@example.com", True)]
+    assert board[0]["total_xp"] > board[1]["total_xp"] == 0
+    assert [r["email"] for r in c.get("/leaderboard", headers=stranger).json()] == ["lou@example.com"]

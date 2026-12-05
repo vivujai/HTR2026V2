@@ -10,6 +10,7 @@ Personal hobby project, inspired by the EcoQuest hackathon demo and styled after
 - **Future Impact**: category breakdown, 1/6/12-month projections, timeline, downloadable share card
 - **Profile**: totals, equivalents (trees, miles not driven, LED hours), streaks
 - **Friends**: add a friend by email; once they accept, you see each other's profile, name, email and score
+- **Leaderboard**: you and your accepted friends, ranked by total XP
 
 ## How the numbers work (EcoQuest method)
 
