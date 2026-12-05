@@ -47,3 +47,16 @@ def test_unhandled_error_is_short_logged_500(caplog, monkeypatch):
     r = TestClient(main.app, raise_server_exceptions=False).post(
         "/auth/login", json={"email": "x@example.com", "password": "secret123"})
     assert r.status_code == 500 and "RuntimeError: supabase says no" in caplog.text
+
+
+def test_supabase_url_pasted_with_rest_path_is_normalised(monkeypatch):
+    import importlib
+
+    from app import config
+
+    monkeypatch.setenv("SUPABASE_URL", " https://abc.supabase.co/rest/v1/ ")
+    try:
+        assert importlib.reload(config).SUPABASE_URL == "https://abc.supabase.co"
+    finally:
+        monkeypatch.delenv("SUPABASE_URL")
+        importlib.reload(config)

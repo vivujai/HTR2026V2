@@ -13,7 +13,8 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 CLIMATIQ_API_KEY = os.getenv("CLIMATIQ_API_KEY", "")
 CLIMATIQ_DATA_VERSION = os.getenv("CLIMATIQ_DATA_VERSION", "^21")
-SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+# Accept the REST endpoint pasted from the dashboard (".../rest/v1/"): the client adds that path itself.
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/").removesuffix("/rest/v1").rstrip("/")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
 # Signs login tokens. Set your own in .env; the default is only for local hobby use.
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
