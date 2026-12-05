@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
 import secrets
+import time
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -37,20 +39,37 @@ def _check_pw(pw: str, stored: str) -> bool:
     return hmac.compare_digest(_hash_pw(pw, salt), stored)
 
 
-def _token(user_id: str) -> str:
-    sig = hmac.new(config.SECRET_KEY.encode(), user_id.encode(), hashlib.sha256).hexdigest()
-    return f"{user_id}.{sig}"
+TOKEN_TTL_SECONDS = 30 * 24 * 3600
+
+
+def _sign(payload: str) -> str:
+    return hmac.new(config.SECRET_KEY.encode(), payload.encode(), hashlib.sha256).hexdigest()
+
+
+def _token(user: dict) -> str:
+    # Self-contained: the token carries id + email, so a backend instance that has never
+    # seen this user (serverless cold start, another instance) still accepts it.
+    body = json.dumps({"id": user["id"], "email": user["email"], "exp": int(time.time()) + TOKEN_TTL_SECONDS})
+    payload = base64.urlsafe_b64encode(body.encode()).decode()
+    return f"{payload}.{_sign(payload)}"
 
 
 def current_user(authorization: str = Header(default="")) -> dict:
-    token = authorization.removeprefix("Bearer ").strip()
-    uid, _, sig = token.partition(".")
-    if not uid or not hmac.compare_digest(_token(uid), token):
+    payload, _, sig = authorization.removeprefix("Bearer ").strip().partition(".")
+    if not payload or not hmac.compare_digest(_sign(payload), sig):
         raise HTTPException(401, "Not signed in")
-    users = store.select("users", id=uid)
-    if not users:
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload))
+    except ValueError:
         raise HTTPException(401, "Not signed in")
-    return users[0]
+    if claims.get("exp", 0) < time.time():
+        raise HTTPException(401, "Session expired")
+    users = store.select("users", id=claims["id"])
+    if users:
+        return users[0]
+    # Storage was reset (e.g. Vercel /tmp without Supabase): restore the account row so the
+    # session survives. No password is known, so this row can't be used to log in.
+    return store.insert("users", {"id": claims["id"], "email": claims["email"], "password_hash": ""})
 
 
 class Credentials(BaseModel):
@@ -59,7 +78,7 @@ class Credentials(BaseModel):
 
 
 def _auth_response(user: dict) -> dict:
-    return {"token": _token(user["id"]), "user": {"id": user["id"], "email": user["email"]},
+    return {"token": _token(user), "user": {"id": user["id"], "email": user["email"]},
             "onboarded": bool(store.select("profiles", user_id=user["id"]))}
 
 
