@@ -1,0 +1,85 @@
+# EcoQuest (hobby rebuild)
+
+A gamified sustainability app: grow a digital plant by taking real-world eco-actions.
+Personal hobby project, inspired by an EcoQuest hackathon demo. Not affiliated with the original team.
+
+- **Onboarding survey** (17 questions) → LangGraph workflow builds 8-12 personalized missions
+- **Dashboard**: XP level bar, 7-stage plant, active/completed missions, Quick Activity Log
+- **Receipt Scanner**: Gemini Vision reads a receipt, scores each item's CO2, suggests swaps; commit to swaps for bonus XP
+- **AI Shopping Assistant**: ReAct-style LangGraph agent streams its reasoning, then builds a list from your commitments and what's in season
+- **Future Impact**: category breakdown, 1/6/12-month projections, timeline, downloadable share card
+- **Profile**: totals, equivalents (trees, miles not driven, LED hours), streaks
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js (App Router) + Tailwind CSS |
+| Backend | FastAPI |
+| Data | Supabase (Postgres), or a local JSON file when not configured |
+| Agents | LangGraph + Gemini (`gemini-2.5-flash` by default) |
+| Emission factors | Climatiq API, with a built-in estimator fallback |
+
+Every external service is optional. With no keys, the app runs end to end on local storage,
+a mission library, a demo receipt and a scripted shopping agent, so you can try it before signing up for anything.
+
+## Run it
+
+```bash
+# backend
+cd backend
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # add keys if you have them
+python -m uvicorn app.main:app --reload --port 8000
+
+# frontend (new terminal)
+cd frontend
+npm install
+npm run dev            # http://localhost:3000
+```
+
+Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` if the API isn't on `http://localhost:8000`.
+
+### Keys (`backend/.env`)
+
+- `GEMINI_API_KEY`: from Google AI Studio. Turns on real mission generation, receipt reading, activity parsing and the shopping agent.
+- `CLIMATIQ_API_KEY`: from climatiq.io. Used for commute, car-trip and electricity emissions.
+- `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`: run `supabase/schema.sql` in the SQL editor first. Without these, data lives in `backend/local_db.json`.
+- `SECRET_KEY`: any long random string; signs login tokens.
+
+Never commit `.env`.
+
+## How it works
+
+### Mission generation
+`POST /missions/generate` runs `backend/app/agents/missions.py`:
+
+1. **Calculate CO2**: annual footprint per category from the survey (Climatiq for commute, estimator fallback).
+2. **Classify profile**: Beginner / Intermediate / Expert from awareness, habits and time budget.
+3. **Identify opportunities**: top 3 impact categories (energy is pushed down when the user can't control it, e.g. dorms).
+4. **Generate missions**: Gemini returns ~10 missions; without a key, a built-in library is used.
+5. **Validate**: every mission is sanitized (lengths, ranges, categories), deduplicated and filtered for diet
+   (a vegan never gets meat or dairy advice), topped up to at least 8, capped at 12. XP is always recomputed server-side.
+
+### XP and plant stages
+`backend/app/game_mechanics.py` is the source of truth.
+
+- XP = category base + 20 × kg CO2 saved, clamped to 10-150.
+- Going from level L to L+1 costs (L + 1) × 60 XP (L1→L2 = 120, L3→L4 = 240).
+- Plant stage from level: Seed (L1-2), Sprout (L3-5), Seedling (L6-8), Sapling (L9-12), Young Tree (L13-16), Mature Tree (L17-20), Ancient Tree (L21+).
+- Stats are recomputed from the activity ledger on every read, so they can't drift.
+- Receipt scan +30 XP; 10 XP per committed swap, +50 bonus at 3+; shopping list +25 XP.
+
+## Tests
+
+```bash
+cd backend && python -m pytest -q
+```
+
+Covers the XP curve, plant stages, stats, streaks, and a full API flow (signup → survey → missions → log → receipt → commitments → shopping stream → impact → profile) with no external keys.
+
+## Notes
+
+- Auth is a simple backend-issued token (hobby scope), not Supabase Auth.
+- Illustrations are emoji and hand-drawn SVGs; no third-party art is bundled.

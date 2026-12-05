@@ -1,0 +1,21 @@
+import os
+from pathlib import Path
+
+try:  # optional .env support without adding a dependency
+    for line in (Path(__file__).resolve().parent.parent / ".env").read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"'))
+except FileNotFoundError:
+    pass
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+CLIMATIQ_API_KEY = os.getenv("CLIMATIQ_API_KEY", "")
+CLIMATIQ_DATA_VERSION = os.getenv("CLIMATIQ_DATA_VERSION", "^21")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
+# Signs login tokens. Set your own in .env; the default is only for local hobby use.
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
+LOCAL_DB_PATH = os.getenv("LOCAL_DB_PATH", str(Path(__file__).resolve().parent.parent / "local_db.json"))
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
