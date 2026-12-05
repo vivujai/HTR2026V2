@@ -30,7 +30,7 @@ Personal hobby project, inspired by the EcoQuest hackathon demo and styled after
 | Frontend | Next.js (App Router) + Tailwind CSS |
 | Backend | FastAPI |
 | Data | Supabase (Postgres), or a local JSON file when not configured |
-| Agents | LangGraph + Gemini (`gemini-2.5-flash` by default) |
+| Agents | LangGraph + Gemini (`gemini-3.5-flash-lite` by default) |
 | Emission factors | Climatiq API, with a built-in estimator fallback |
 
 Every external service is optional. With no keys, the app runs end to end on local storage,
@@ -66,7 +66,7 @@ so accounts and progress disappear after a while. Add `SUPABASE_URL` and `SUPABA
 
 ### Keys (`backend/.env`)
 
-- `GEMINI_API_KEY`: from Google AI Studio. Turns on the shopping chatbot, receipt reading, mission generation, activity parsing and the shopping-list agent. `GEMINI_MODEL` overrides the model (default `gemini-2.5-flash`). Without it, the chatbot answers with a rule-based stand-in and the scanner shows a demo receipt.
+- `GEMINI_API_KEY`: from Google AI Studio. Turns on the shopping chatbot, receipt reading, mission generation, activity parsing and the shopping-list agent. `GEMINI_MODEL` overrides the model (default `gemini-3.5-flash-lite`). Without it, the chatbot answers with a rule-based stand-in and the scanner shows a demo receipt.
 - `CLIMATIQ_API_KEY`: from climatiq.io. Used for commute, car-trip and electricity emissions.
 - `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`: run `supabase/schema.sql` in the SQL editor first. Without these, data lives in `backend/local_db.json`.
 - `SECRET_KEY`: any long random string; signs login tokens.
