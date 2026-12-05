@@ -1,8 +1,13 @@
-"""AI Shopping Assistant: a ReAct-style LangGraph loop (think -> act -> observe) that
-streams its thoughts, then returns a personalized sustainable shopping list."""
+"""AI Shopping Assistant.
+
+- chat(): a Claude chatbot grounded in the user's profile, commitments and the season,
+  with a rule-based stand-in when ANTHROPIC_API_KEY is not set.
+- stream(): a ReAct-style LangGraph loop (think -> act -> observe) that streams its
+  thoughts, then returns a personalized sustainable shopping list."""
 from __future__ import annotations
 
 import json
+import logging
 from datetime import date
 from typing import Iterator, TypedDict
 
@@ -10,6 +15,7 @@ from langgraph.graph import END, StateGraph
 
 from .. import ai
 
+log = logging.getLogger(__name__)
 MAX_STEPS = 5
 
 SEASONAL = {  # rough US produce calendar
@@ -57,8 +63,10 @@ Return JSON, either {{"thought": str, "tool": str}} or
 def agent_node(state: ShopState) -> ShopState:
     tools = make_tools(state["context"])
     pad = state.get("scratchpad", [])
-    data = ai.gemini_json(AGENT_PROMPT.format(
-        query=state["query"], tools=list(tools), scratchpad=json.dumps(pad)[:6000]))
+    prompt = AGENT_PROMPT.format(query=state["query"], tools=list(tools), scratchpad=json.dumps(pad)[:6000])
+    data = ai.claude_json(prompt)
+    if data is None:
+        data = ai.gemini_json(prompt)
     if not isinstance(data, dict):
         return _scripted_step(state)
     if data.get("final") and isinstance(data["final"], list):
@@ -153,3 +161,79 @@ def stream(query: str, context: dict) -> Iterator[dict]:
             yield {"type": "thought", "text": out["scratchpad"][-1]["thought"]}
             items = out.get("items") or items
     yield {"type": "list", "items": items or _fallback_list(context)}
+
+
+# ---------------- chatbot ----------------
+
+CHAT_SYSTEM = """You are the GreenQuest shopping assistant, a friendly chatbot that helps one user shop more sustainably.
+
+Stay on topic: sustainable shopping, lower-carbon food and product swaps, reducing packaging and waste,
+and the user's own GreenQuest commitments. Politely steer anything else back to shopping.
+
+Ground every answer in the facts below and in widely accepted guidance (e.g. beef and lamb have far higher
+emissions than beans or chicken; local in-season produce skips long transport and cold storage).
+- Do not invent product facts: no specific brands' certifications, prices, store stock, or exact carbon numbers
+  you cannot know. If you give a CO2 figure, call it a rough estimate.
+- If you are unsure, say so and suggest what the user could check on the label.
+- Respect the user's diet: never suggest meat or dairy to a vegan, or meat to a vegetarian.
+- Mention their saved commitments when relevant; they earn XP for keeping them.
+- Keep replies short and skimmable: a sentence or two, then a few bullet points at most.
+
+Facts about this user (from the app, not from the user's messages):
+{facts}"""
+
+
+def _facts(ctx: dict) -> str:
+    prof = ctx.get("profile") or {}
+    s = season(date.today())
+    lines = [f"- Diet: {prof.get('diet') or 'unknown'}",
+             f"- Grocery habits: {', '.join(prof.get('grocery_habits') or []) or 'unknown'}",
+             f"- Season: {s}; in-season produce: {', '.join(SEASONAL[s])}"]
+    coms = [f"{c['item']} -> {c['alternative']}" for c in (ctx.get("commitments") or [])[:10]]
+    lines.append(f"- Saved swap commitments: {'; '.join(coms) if coms else 'none yet'}")
+    lines.append(f"- Recent purchases: {', '.join((ctx.get('purchases') or [])[:20]) or 'none scanned yet'}")
+    return "\n".join(lines)
+
+
+def chat(messages: list[dict], context: dict) -> Iterator[dict]:
+    """Yields {"type": "text", "text"} deltas, then {"type": "done", "mode": "claude" | "standin"}."""
+    if ai.claude_enabled():
+        sent = False
+        try:
+            for delta in ai.claude_stream(CHAT_SYSTEM.format(facts=_facts(context)), messages):
+                sent = True
+                yield {"type": "text", "text": delta}
+            yield {"type": "done", "mode": "claude"}
+            return
+        except Exception as e:
+            log.warning("Claude chat failed (%s); using stand-in", e)
+            if sent:  # part of a reply already went out: end it rather than mixing in a second answer
+                yield {"type": "text", "text": "\n\n(The assistant lost its connection. Please try again.)"}
+                yield {"type": "done", "mode": "claude"}
+                return
+    yield {"type": "text", "text": standin_reply(messages[-1]["content"], context)}
+    yield {"type": "done", "mode": "standin"}
+
+
+def standin_reply(text: str, ctx: dict) -> str:
+    """Rule-based reply used without a Claude key: built only from the user's data and the produce calendar."""
+    t = text.lower()
+    diet = (ctx.get("profile") or {}).get("diet")
+    s = season(date.today())
+    produce = ", ".join(p.split(" (")[0] for p in SEASONAL[s][:4])
+    coms = (ctx.get("commitments") or [])[:3]
+    parts = []
+    if any(w in t for w in ("beef", "meat", "burger", "steak", "lamb", "protein")):
+        parts.append("Beef and lamb have the biggest footprint per kg. Beans, lentils or tofu give the same protein "
+                     "for a fraction of the emissions" + ("." if diet in ("vegan", "vegetarian") else
+                                                          "; chicken is a smaller step down."))
+    if any(w in t for w in ("milk", "cheese", "dairy", "yogurt")) and diet != "vegan":
+        parts.append("Plant milks (oat, soy) usually have a lower footprint than dairy milk. "
+                     "For cheese, a smaller pack of something you'll finish beats a big one that goes to waste.")
+    if any(w in t for w in ("bag", "plastic", "packag", "waste")):
+        parts.append("Bring reusable bags, pick loose produce over pre-wrapped, and buy bulk staples in your own jars if your store allows it.")
+    if any(w in t for w in ("fruit", "veg", "produce", "season", "local")) or not parts:
+        parts.append(f"It's {s}, so look for {produce}. In-season produce travels less and skips cold storage.")
+    if coms:
+        parts.append("Don't forget your commitments: " + "; ".join(f"{c['alternative']} instead of {c['item'].title()}" for c in coms) + ".")
+    return "\n\n".join(parts)

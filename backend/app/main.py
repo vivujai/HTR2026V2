@@ -7,6 +7,7 @@ import json
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -111,7 +112,7 @@ def _stats(user_id: str) -> dict:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "gemini": ai.enabled(), "climatiq": bool(config.CLIMATIQ_API_KEY),
+    return {"ok": True, "claude": ai.claude_enabled(), "gemini": ai.enabled(), "climatiq": bool(config.CLIMATIQ_API_KEY),
             "supabase": bool(config.SUPABASE_URL and config.SUPABASE_SERVICE_KEY)}
 
 
@@ -226,13 +227,41 @@ class ShopBody(BaseModel):
     query: str = Field(min_length=3, max_length=300)
 
 
+def _shop_context(user_id: str) -> dict:
+    prof = store.select("profiles", user_id=user_id)
+    purchases = [i["name"] for r in store.select("receipts", user_id=user_id)[-3:] for i in r["items"]]
+    return {"profile": prof[-1]["survey"] if prof else {},
+            "commitments": store.select("commitments", user_id=user_id)[-10:],
+            "purchases": purchases[:30]}
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class ChatBody(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=30)
+
+
+@app.post("/shopping/chat")
+def shopping_chat(body: ChatBody, user=Depends(current_user)):
+    msgs = [m.model_dump() for m in body.messages]
+    if msgs[0]["role"] != "user" or msgs[-1]["role"] != "user" or any(
+            a["role"] == b["role"] for a, b in zip(msgs, msgs[1:])):
+        raise HTTPException(422, "Messages must alternate user/assistant, starting and ending with the user")
+    ctx = _shop_context(user["id"])
+
+    def events():
+        for ev in shopping_agent.chat(msgs, ctx):
+            yield f"data: {json.dumps(ev)}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")
+
+
 @app.post("/shopping/generate")
 def shopping(body: ShopBody, user=Depends(current_user)):
-    prof = store.select("profiles", user_id=user["id"])
-    purchases = [i["name"] for r in store.select("receipts", user_id=user["id"])[-3:] for i in r["items"]]
-    ctx = {"profile": prof[-1]["survey"] if prof else {},
-           "commitments": store.select("commitments", user_id=user["id"])[-10:],
-           "purchases": purchases[:30]}
+    ctx = _shop_context(user["id"])
 
     def events():
         items = []

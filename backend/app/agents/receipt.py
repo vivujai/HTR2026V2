@@ -1,6 +1,6 @@
-"""Receipt scanner: Gemini Vision reads the receipt and proposes lower-carbon swaps.
+"""Receipt scanner: Claude (or Gemini) vision reads the receipt and proposes lower-carbon swaps.
 
-Gemini beats plain OCR here: it handles missing $ labels, odd table layouts and
+A vision model beats plain OCR here: it handles missing $ labels, odd table layouts and
 abbreviated item names. Without a key, a clearly labelled demo receipt is returned.
 """
 from __future__ import annotations
@@ -27,7 +27,9 @@ If the image is not a receipt, return {{"items": []}}."""
 
 
 def scan(image: bytes, mime_type: str) -> dict:
-    data = ai.gemini_json(PROMPT, image=image, mime_type=mime_type)
+    data = ai.claude_json(PROMPT, image=image, mime_type=mime_type)
+    if data is None:
+        data = ai.gemini_json(PROMPT, image=image, mime_type=mime_type)
     demo = data is None
     if demo:
         data = DEMO_RECEIPT
@@ -62,7 +64,7 @@ def _score(item: dict) -> dict | None:
 
 
 DEMO_RECEIPT = {
-    "store": "Demo Market (add GEMINI_API_KEY to read real receipts)",
+    "store": "Demo Market (add ANTHROPIC_API_KEY to read real receipts)",
     "date": None,
     "items": [
         {"name": "KRAFT DRESSING", "price": 3.49, "category": "other", "weight_kg": 0.45,
