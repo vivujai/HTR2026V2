@@ -42,7 +42,7 @@ def make_tools(ctx: dict):
     }
 
 
-AGENT_PROMPT = """You are EcoQuest's sustainable shopping agent. Reason step by step (ReAct).
+AGENT_PROMPT = """You are GreenQuest's sustainable shopping agent. Reason step by step (ReAct).
 User request: "{query}"
 Tools you can call (no arguments): {tools}
 What you've done so far: {scratchpad}

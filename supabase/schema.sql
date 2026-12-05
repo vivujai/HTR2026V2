@@ -1,4 +1,4 @@
--- EcoQuest schema. Run in the Supabase SQL editor.
+-- GreenQuest schema. Run in the Supabase SQL editor.
 -- The FastAPI backend talks to these tables with the service-role key, so RLS stays on with no public policies.
 
 create extension if not exists "pgcrypto";

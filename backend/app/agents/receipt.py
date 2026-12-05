@@ -7,12 +7,15 @@ from __future__ import annotations
 
 from .. import ai, climate
 
-HIGH_CO2_KG = 8.0
+HIGH_CO2_KG = 10.0  # EcoQuest: >= 10 kg high impact
+MIN_ALT_SAVING = 0.2  # only suggest a swap that cuts at least 20%
+CATEGORIES = ["beef", "lamb", "pork", "chicken", "fish", "cheese", "dairy", "eggs", "grains", "bread", "rice",
+              "produce", "legumes", "snacks", "beverages", "other"]
 
 PROMPT = f"""Read this grocery/store receipt image. For every purchased product line (skip tax, totals, discounts, payment lines):
 - expand abbreviated names into a readable product name (UPPERCASE like the receipt is fine)
 - price in USD as a number
-- food category, one of {list(climate.FOOD_KG_PER_KG)}
+- food category, one of {CATEGORIES}
 - estimated weight_kg of the product
 - a realistic lower-carbon alternative the shopper could buy next time at a similar store, with a one-sentence reason
 - the alternative's category and weight_kg
@@ -42,14 +45,15 @@ def _score(item: dict) -> dict | None:
     try:
         name = str(item["name"]).strip()[:60]
         cat = item.get("category", "other")
-        co2 = max(climate.food_kg(cat, float(item.get("weight_kg") or 0.5)), 0.1)
+        # kg CO2e per kg from EcoQuest's item table, scaled by the item's weight.
+        co2 = max(climate.item_kg(name, float(item.get("weight_kg") or 1.0)), 0.1)
         alt = item.get("alternative") or {}
-        alt_co2 = max(climate.food_kg(alt.get("category", cat), float(alt.get("weight_kg") or 0.5)), 0.05)
+        alt_co2 = max(climate.item_kg(str(alt.get("name", "")), float(alt.get("weight_kg") or 1.0)), 0.05)
     except (KeyError, TypeError, ValueError):
         return None
     out = {"name": name, "price": round(float(item.get("price") or 0), 2), "category": cat,
            "co2_kg": round(co2, 1), "high_impact": co2 >= HIGH_CO2_KG, "alternative": None}
-    if alt.get("name") and alt_co2 < co2:
+    if alt.get("name") and alt_co2 <= co2 * (1 - MIN_ALT_SAVING):
         out["alternative"] = {"name": str(alt["name"])[:60], "co2_kg": round(alt_co2, 1),
                               "save_pct": round((1 - alt_co2 / co2) * 100, 1),
                               "co2_saved_kg": round(co2 - alt_co2, 2),

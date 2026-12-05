@@ -82,18 +82,18 @@ export default function ShoppingPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold">✅ Your Shopping List</h2>
             <div className="flex gap-2">
-              <button className="rounded-lg bg-mint-100 px-3 py-1.5 text-sm font-semibold text-forest-700" onClick={() => document.getElementById("add")?.focus()}>+ Add Item</button>
+              <button className="rounded-lg bg-leaf-100 px-3 py-1.5 text-sm font-semibold text-navy-700" onClick={() => document.getElementById("add")?.focus()}>+ Add Item</button>
               <button className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-semibold text-indigo-700" onClick={download}>💾 Download</button>
             </div>
           </div>
           <ul className="mt-4 flex flex-col gap-2">
             {items.map((it, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-lg bg-sage-50 p-3">
+              <li key={i} className="flex items-start gap-3 rounded-lg bg-mist-50 p-3">
                 <span aria-hidden>{it.emoji}</span>
                 <div className="flex-1 text-sm">
                   <p className="font-bold">{it.name}</p>
                   {it.reason && <p className="text-gray-600">{it.reason}</p>}
-                  {it.co2_saved_kg > 0 && <p className="text-xs font-semibold text-forest-700">💚 Saves {it.co2_saved_kg} kg CO2</p>}
+                  {it.co2_saved_kg > 0 && <p className="text-xs font-semibold text-navy-700">💚 Saves {it.co2_saved_kg} kg CO2</p>}
                 </div>
                 <button aria-label={`Remove ${it.name}`} className="text-red-400 hover:text-red-600" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
               </li>

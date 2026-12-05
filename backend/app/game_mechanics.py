@@ -9,36 +9,50 @@ from datetime import date, datetime, timedelta
 
 LEVEL_STEP = 60
 
+# Level and stage curves follow the EcoQuest reference (backend/app/game_mechanics.py):
+# stage 1 = L1-2, 2 = L3-4, 3 = L5-7, 4 = L8-10, 5 = L11-15, 6 = L16-20, 7 = L21+.
 # (min_level, stage number, name)
 PLANT_STAGES = [
     (1, 1, "Seed"),
     (3, 2, "Sprout"),
-    (6, 3, "Seedling"),
-    (9, 4, "Sapling"),
-    (13, 5, "Young Tree"),
-    (17, 6, "Mature Tree"),
-    (21, 7, "Ancient Tree"),
+    (5, 3, "Seedling"),
+    (8, 4, "Young Tree"),
+    (11, 5, "Mature Tree"),
+    (16, 6, "Ancient Tree"),
+    (21, 7, "Forest Guardian"),
 ]
 
-# Base XP per category; CO2 saved adds on top.
-CATEGORY_BASE_XP = {"food": 20, "transportation": 25, "shopping": 20, "energy": 15, "waste": 15, "other": 10}
-XP_PER_KG = 20
-MIN_XP, MAX_XP = 10, 150
+# Activity XP: 10 base + 5 XP per kg CO2 saved (max 40) + category bonus, capped at 50.
+BASE_XP = 10
+XP_PER_KG = 5
+MAX_CO2_XP = 40
+CATEGORY_BONUS_XP = {"transportation": 10, "food": 5, "energy": 5, "shopping": 5}
+MIN_XP, MAX_XP = BASE_XP, 50
 
-RECEIPT_SCAN_XP = 30
+# Mission XP bands by difficulty (the reference asks for 60% easy, 30% medium, 10% hard).
+MISSION_XP_BANDS = {"easy": (10, 20), "medium": (30, 50), "hard": (60, 100)}
+
+RECEIPT_SCAN_XP = 50
 COMMITMENT_BONUS_XP = 50
 COMMITMENT_BONUS_MIN = 3
 SHOPPING_LIST_XP = 25
 
 # Equivalents shown on the profile page.
-KG_CO2_PER_TREE_YEAR = 21.77
+KG_CO2_PER_TREE_YEAR = 22.0
 KG_CO2_PER_MILE = 0.404
-KG_CO2_PER_LED_HOUR = 0.00602
+KG_CO2_PER_LED_HOUR = 0.006
 
 
 def xp_for_action(co2_kg: float, category: str) -> int:
-    base = CATEGORY_BASE_XP.get(category, CATEGORY_BASE_XP["other"])
-    return int(max(MIN_XP, min(MAX_XP, round(base + max(co2_kg, 0) * XP_PER_KG))))
+    co2_xp = min(int(max(co2_kg, 0) * XP_PER_KG), MAX_CO2_XP)
+    return min(BASE_XP + co2_xp + CATEGORY_BONUS_XP.get(category, 0), MAX_XP)
+
+
+def mission_xp(difficulty: str, co2_kg: float, suggested: float | None = None) -> int:
+    """XP for a mission: the model's suggestion if given, else scaled by CO2; always inside the band."""
+    lo, hi = MISSION_XP_BANDS.get(difficulty, MISSION_XP_BANDS["easy"])
+    xp = suggested if suggested else lo + max(co2_kg, 0) * XP_PER_KG
+    return int(max(lo, min(hi, round(xp))))
 
 
 def xp_to_next(level: int) -> int:

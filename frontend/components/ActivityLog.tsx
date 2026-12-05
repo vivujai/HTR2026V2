@@ -34,7 +34,7 @@ export default function ActivityLog() {
   }
 
   return (
-    <aside className="w-80 shrink-0 border-l border-sage-200 bg-white p-5">
+    <aside className="w-80 shrink-0 border-l border-mist-200 bg-white p-5">
       <h2 className="text-lg font-bold">Quick Activity Log</h2>
       <textarea
         className="input mt-3 h-24 resize-none text-sm"
@@ -54,7 +54,7 @@ export default function ActivityLog() {
       ) : (
         <ul className="mt-3 flex flex-col gap-2">
           {items.slice(0, 15).map((a) => (
-            <li key={a.id} className="flex gap-3 rounded-lg bg-sage-50 p-3">
+            <li key={a.id} className="flex gap-3 rounded-lg bg-mist-50 p-3">
               <span aria-hidden>{KIND_ICON[a.kind] ?? CATEGORY_ICON[a.category] ?? "🌿"}</span>
               <div className="min-w-0 text-sm">
                 <p className="font-semibold">{a.text}</p>

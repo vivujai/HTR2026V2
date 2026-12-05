@@ -101,9 +101,9 @@ export default function ReceiptsPage() {
                 <img src={preview} alt="Receipt preview" className="max-h-64 rounded" />
               </div>
             )}
-            <div className="rounded-lg bg-mint-200 py-2.5 text-center font-semibold text-forest-800">Scanning...</div>
+            <div className="rounded-lg bg-leaf-200 py-2.5 text-center font-semibold text-navy-800">Scanning...</div>
             <div className="card flex flex-col items-center gap-3 p-8">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-sage-200 border-t-forest-700" />
+              <div className="h-10 w-10 animate-spin rounded-full border-4 border-mist-200 border-t-navy-700" />
               <p className="font-semibold">Finding better alternatives...</p>
             </div>
           </div>
@@ -127,7 +127,7 @@ export default function ReceiptsPage() {
               </div>
               <div>
                 <p className="text-xs text-gray-500">Total Carbon Impact</p>
-                <p className="text-2xl font-bold text-forest-700">{current.total_co2_kg} kg CO2</p>
+                <p className="text-2xl font-bold text-navy-700">{current.total_co2_kg} kg CO2</p>
               </div>
               {current.xp_earned ? <span className="pill">+{current.xp_earned} XP</span> : null}
             </div>
@@ -144,11 +144,11 @@ export default function ReceiptsPage() {
                     </p>
                   </div>
                   {it.alternative ? (
-                    <div className="rounded-lg bg-mint-100 p-3 text-sm">
-                      <p className="font-bold text-forest-700">💡 Better Alternative</p>
+                    <div className="rounded-lg bg-leaf-100 p-3 text-sm">
+                      <p className="font-bold text-navy-700">💡 Better Alternative</p>
                       <p className="mt-1">{it.alternative.name}</p>
-                      <p className="text-forest-700">{it.alternative.co2_kg} kg CO2 ✓</p>
-                      <p className="font-semibold text-forest-700">Save: {it.alternative.save_pct}% carbon</p>
+                      <p className="text-navy-700">{it.alternative.co2_kg} kg CO2 ✓</p>
+                      <p className="font-semibold text-navy-700">Save: {it.alternative.save_pct}% carbon</p>
                       <p className="mt-1 text-xs text-gray-600">{it.alternative.reason}</p>
                       <button
                         className={`mt-2 w-full ${on ? "btn" : "btn-outline"}`}
@@ -159,7 +159,7 @@ export default function ReceiptsPage() {
                       </button>
                     </div>
                   ) : (
-                    <p className="self-center text-sm text-forest-700">Already a low-impact choice 🌱</p>
+                    <p className="self-center text-sm text-navy-700">Already a low-impact choice 🌱</p>
                   )}
                 </div>
               );
@@ -169,13 +169,13 @@ export default function ReceiptsPage() {
               <p className="text-sm text-gray-500">You&apos;ve selected {picked.length} alternatives</p>
               <p className="mt-1 text-sm">🎯 Complete 3+ commitments = +50 bonus XP!</p>
               <button className="btn mt-3 w-full" disabled={picked.length === 0 || !!saved} onClick={commit}>Save My Commitments</button>
-              {saved && <p className="mt-2 text-sm font-semibold text-forest-700">{saved}</p>}
+              {saved && <p className="mt-2 text-sm font-semibold text-navy-700">{saved}</p>}
             </div>
             <button className="rounded-lg bg-gray-700 py-2.5 font-semibold text-white hover:bg-gray-800" onClick={reset}>Scan Another Receipt</button>
           </div>
         )}
       </main>
-      <aside className="w-80 shrink-0 border-l border-sage-200 bg-white p-5">
+      <aside className="w-80 shrink-0 border-l border-mist-200 bg-white p-5">
         <h2 className="text-lg font-bold">Recent Scans</h2>
         {history.length === 0 ? (
           <div className="mt-8 text-center">
@@ -191,13 +191,13 @@ export default function ReceiptsPage() {
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {history.map((r) => (
-              <li key={r.id} className="rounded-lg border border-sage-200 p-3 text-sm">
+              <li key={r.id} className="rounded-lg border border-mist-200 p-3 text-sm">
                 <div className="flex justify-between">
                   <span className="font-semibold">{r.store}</span>
-                  <button className="text-xs font-semibold text-forest-700" onClick={() => { setCurrent(r); setPicked([]); setSaved(""); setPhase("done"); }}>View Details</button>
+                  <button className="text-xs font-semibold text-navy-700" onClick={() => { setCurrent(r); setPicked([]); setSaved(""); setPhase("done"); }}>View Details</button>
                 </div>
                 <p className="text-xs text-gray-400">{r.purchase_date ?? new Date(r.created_at).toLocaleDateString()}</p>
-                <p className="mt-1 text-xs">CO2: <b className="text-forest-700">{r.total_co2_kg} kg</b> · Items: <b>{r.items.length}</b></p>
+                <p className="mt-1 text-xs">CO2: <b className="text-navy-700">{r.total_co2_kg} kg</b> · Items: <b>{r.items.length}</b></p>
               </li>
             ))}
           </ul>
@@ -211,7 +211,7 @@ function DropTile({ icon, title, sub, onClick, onDrop }: { icon: string; title: 
   const [over, setOver] = useState(false);
   return (
     <button
-      className={`card flex h-48 flex-col items-center justify-center border-2 border-dashed ${over ? "border-forest-600 bg-mint-100" : "border-sage-300"}`}
+      className={`card flex h-48 flex-col items-center justify-center border-2 border-dashed ${over ? "border-navy-600 bg-leaf-100" : "border-mist-300"}`}
       onClick={onClick}
       onDragOver={(e) => { if (onDrop) { e.preventDefault(); setOver(true); } }}
       onDragLeave={() => setOver(false)}

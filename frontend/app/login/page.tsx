@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, setSession } from "@/lib/api";
+import Logo from "@/components/Logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,9 +32,10 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center gap-16 p-6">
-      <div className="hidden text-[160px] opacity-40 lg:block" aria-hidden>🧑‍🌾</div>
-      <form onSubmit={submit} className="card w-full max-w-sm p-8">
-        <h1 className="text-center text-2xl font-bold">{mode === "login" ? "Welcome Back" : "Join EcoQuest"}</h1>
+      <div className="hidden text-[160px] lg:block" aria-hidden>🧑‍🌾</div>
+      <form onSubmit={submit} className="screen w-full max-w-sm p-8">
+        <div className="mb-4 text-center text-3xl"><Logo /></div>
+        <h1 className="text-center text-2xl font-bold">{mode === "login" ? "Welcome Back" : "Join GreenQuest"}</h1>
         <p className="mb-6 text-center text-sm text-gray-500">
           {mode === "login" ? "Sign in to continue your eco journey" : "Start growing your plant today"}
         </p>
@@ -45,12 +47,12 @@ export default function LoginPage() {
         <button className="btn w-full" disabled={busy}>{busy ? "..." : mode === "login" ? "Sign In" : "Create Account"}</button>
         <p className="mt-4 text-center text-sm text-gray-500">
           {mode === "login" ? "Don't have an account? " : "Already have an account? "}
-          <button type="button" className="font-semibold text-forest-700 underline" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
+          <button type="button" className="font-semibold text-leaf-600 underline" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
             {mode === "login" ? "Sign up" : "Sign in"}
           </button>
         </p>
       </form>
-      <div className="hidden text-[160px] opacity-40 lg:block" aria-hidden>🌱</div>
+      <div className="hidden text-[160px] lg:block" aria-hidden>🌱</div>
     </main>
   );
 }

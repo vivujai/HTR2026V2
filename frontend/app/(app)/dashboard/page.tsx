@@ -19,8 +19,8 @@ export default function Dashboard() {
               <span>Level {stats.level}</span>
               <span>Level {stats.level + 1}</span>
             </div>
-            <div className="mt-1 h-4 overflow-hidden rounded-full bg-sage-200" role="progressbar" aria-valuenow={Math.round(stats.level_progress * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full rounded-full bg-gradient-to-r from-lime-300 to-forest-600 transition-all" style={{ width: `${Math.max(stats.level_progress * 100, 2)}%` }} />
+            <div className="mt-1 h-4 overflow-hidden rounded-full bg-mist-200" role="progressbar" aria-valuenow={Math.round(stats.level_progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-gradient-to-r from-leaf-400 to-leaf-600 transition-all" style={{ width: `${Math.max(stats.level_progress * 100, 2)}%` }} />
             </div>
             <p className="mt-1 text-center text-xs text-gray-500">
               {stats.level_xp} / {stats.level_xp_needed} XP ({Math.round(stats.level_progress * 100)}%)

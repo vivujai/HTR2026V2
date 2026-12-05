@@ -6,13 +6,13 @@ import Plant from "@/components/Plant";
 
 type Impact = {
   stats: Stats;
-  breakdown: Record<string, { co2_kg: number; actions: { text: string; co2_kg: number }[] }>;
+  breakdown: Record<string, { co2_kg: number; percentage: number; actions: { text: string; co2_kg: number; count: number }[] }>;
   projections: { month: number; six_months: number; year: number };
   best_case_year: number;
   timeline: { month: number; current: number; best: number }[];
 };
 
-const COLORS: Record<string, string> = { energy: "#f59e0b", food: "#84cc16", shopping: "#3d7049", transportation: "#1f3d28" };
+const COLORS: Record<string, string> = { energy: "#ffb547", food: "#33c08d", shopping: "#ff4f8b", transportation: "#23246b" };
 
 export default function ImpactPage() {
   const [data, setData] = useState<Impact | null>(null);
@@ -36,21 +36,21 @@ export default function ImpactPage() {
               <ul className="text-xs">
                 {Object.keys(COLORS).map((c) => (
                   <li key={c} className="flex items-center gap-1.5 capitalize">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[c] }} /> {c}
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[c] }} /> {c} <b>{breakdown[c].percentage}%</b>
                   </li>
                 ))}
               </ul>
             </div>
             <div className="mt-3 flex flex-wrap gap-1" role="tablist">
               {Object.keys(COLORS).map((c) => (
-                <button key={c} role="tab" aria-selected={tab === c} onClick={() => setTab(c)} className={`rounded-full px-2.5 py-1 text-xs capitalize ${tab === c ? "bg-forest-700 text-white" : "bg-sage-100"}`}>{c}</button>
+                <button key={c} role="tab" aria-selected={tab === c} onClick={() => setTab(c)} className={`rounded-full px-2.5 py-1 text-xs capitalize ${tab === c ? "bg-navy-700 text-white" : "bg-mist-100"}`}>{c}</button>
               ))}
             </div>
             <ul className="mt-3 max-h-32 overflow-auto text-sm">
               {breakdown[tab].actions.length === 0 && <li className="text-gray-400">No {tab} actions yet.</li>}
               {breakdown[tab].actions.map((a, i) => (
-                <li key={i} className="flex justify-between border-b border-sage-100 py-1">
-                  <span className="truncate pr-2">{a.text}</span><span className="shrink-0 font-semibold">{a.co2_kg}kg</span>
+                <li key={i} className="flex justify-between border-b border-mist-100 py-1">
+                  <span className="truncate pr-2">{a.text}{a.count > 1 ? ` ×${a.count}` : ""}</span><span className="shrink-0 font-semibold">{a.co2_kg}kg</span>
                 </li>
               ))}
             </ul>
@@ -66,10 +66,10 @@ export default function ImpactPage() {
           <h2 className="font-bold">Projected Impact Timeline</h2>
           <div className="mt-1 flex justify-center gap-4 text-xs">
             <span className="text-lime-600">━ Best Case Scenario</span>
-            <span className="text-forest-700">━ Your Current Pace</span>
+            <span className="text-navy-700">━ Your Current Pace</span>
           </div>
           <LineChart points={data.timeline} />
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-mint-100 p-3 text-sm">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-leaf-100 p-3 text-sm">
             <p>
               <b>Bridge the Gap!</b> If you complete your suggested missions, you could save an extra{" "}
               <span className="pill">{Math.max(0, Math.round(data.best_case_year - projections.year))} kg</span> of CO2 this year.
@@ -107,7 +107,7 @@ function Donut({ breakdown, total }: { breakdown: Impact["breakdown"]; total: nu
   let offset = 0;
   return (
     <svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label={`CO2 saved ${total} kg`}>
-      <circle cx="70" cy="70" r={r} fill="none" stroke="#eaf0e6" strokeWidth="18" />
+      <circle cx="70" cy="70" r={r} fill="none" stroke="#eef2f7" strokeWidth="18" />
       {sum > 0 && Object.entries(breakdown).map(([k, b]) => {
         const len = (b.co2_kg / sum) * c;
         const el = <circle key={k} cx="70" cy="70" r={r} fill="none" stroke={COLORS[k]} strokeWidth="18" strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset} transform="rotate(-90 70 70)" />;
@@ -130,12 +130,12 @@ function LineChart({ points }: { points: Impact["timeline"] }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Projected CO2 savings over 12 months">
       {[0, 0.5, 1].map((t) => (
         <g key={t}>
-          <line x1={P} x2={W - P} y1={y(max * t)} y2={y(max * t)} stroke="#eaf0e6" />
+          <line x1={P} x2={W - P} y1={y(max * t)} y2={y(max * t)} stroke="#eef2f7" />
           <text x={P - 6} y={y(max * t) + 3} textAnchor="end" fontSize="9" fill="#888">{Math.round(max * t)}</text>
         </g>
       ))}
-      <path d={path("best")} fill="none" stroke="#a3e635" strokeWidth="2.5" strokeDasharray="6 4" />
-      <path d={path("current")} fill="none" stroke="#2f5d3a" strokeWidth="2.5" />
+      <path d={path("best")} fill="none" stroke="#33c08d" strokeWidth="2.5" strokeDasharray="6 4" />
+      <path d={path("current")} fill="none" stroke="#23246b" strokeWidth="2.5" />
       {[0, 6, 12].map((m) => <text key={m} x={x(m)} y={H - 12} textAnchor="middle" fontSize="9" fill="#888">{m === 0 ? "Now" : `${m} Months`}</text>)}
     </svg>
   );
@@ -147,7 +147,7 @@ function ShareCard({ stats, yearKg }: { stats: Stats; yearKg: number }) {
     cv.width = 600;
     cv.height = 600;
     const g = cv.getContext("2d")!;
-    g.fillStyle = "#2f5d3a";
+    g.fillStyle = "#33c08d";
     g.fillRect(0, 0, 600, 600);
     g.fillStyle = "#fff";
     g.textAlign = "center";
@@ -163,12 +163,12 @@ function ShareCard({ stats, yearKg }: { stats: Stats; yearKg: number }) {
     g.fillText("of CO2 this year!", 300, 440);
     g.fillText(`Level ${stats.level}  ·  ${stats.total_xp} XP  ·  ${stats.missions_completed} missions`, 300, 520);
     g.font = "16px sans-serif";
-    g.fillText("EcoQuest", 300, 570);
+    g.fillText("GreenQuest", 300, 570);
     const a = Object.assign(document.createElement("a"), { href: cv.toDataURL("image/png"), download: `my-eco-impact-${new Date().toISOString().slice(0, 10)}.png` });
     a.click();
   }
   return (
-    <section className="relative flex flex-col items-center rounded-2xl bg-forest-700 p-5 text-white">
+    <section className="relative flex flex-col items-center rounded-2xl bg-navy-700 p-5 text-white">
       <button aria-label="Download share card" onClick={download} className="absolute right-3 top-3 rounded-full bg-white/15 p-2 hover:bg-white/25">⤴</button>
       <span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold tracking-wider">MY ECO IMPACT</span>
       <div className="my-2 rounded-full bg-white/10"><Plant stage={stats.plant.stage} size={90} /></div>

@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api, setSession, token, type Stats } from "@/lib/api";
+import Logo from "@/components/Logo";
 
 const StatsCtx = createContext<{ stats: Stats | null; refresh: () => Promise<void> }>({ stats: null, refresh: async () => {} });
 export const useStats = () => useContext(StatsCtx);
@@ -31,11 +32,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <StatsCtx.Provider value={{ stats, refresh }}>
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 flex h-screen w-48 shrink-0 flex-col bg-forest-900 p-3 text-white">
-          <Link href="/dashboard" className="px-2 py-3 text-xl font-extrabold">EcoQuest</Link>
+        <aside className="sticky top-0 flex h-screen w-52 shrink-0 flex-col p-3 text-navy-900">
+          <Link href="/dashboard" className="px-2 py-3 text-2xl"><Logo /></Link>
           <nav className="mt-2 flex flex-col gap-1">
             {NAV.map(([href, label]) => (
-              <Link key={href} href={href} className={`rounded-lg px-3 py-2 text-sm font-semibold ${path === href ? "bg-forest-700" : "hover:bg-forest-800"}`}>
+              <Link key={href} href={href} className={`rounded-full px-4 py-2 text-sm font-semibold ${path === href ? "bg-navy-800 text-white" : "hover:bg-white/30"}`}>
                 {label}
               </Link>
             ))}
@@ -52,7 +53,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
             <button
-              className="mt-4 w-full rounded-lg bg-forest-800 py-2 text-sm font-semibold hover:bg-forest-700"
+              className="btn mt-4 w-full py-2 text-sm"
               onClick={() => {
                 setSession(null);
                 router.replace("/login");
@@ -62,7 +63,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </aside>
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1 p-3 pl-0">
+          <div className="screen min-h-[calc(100vh-24px)] overflow-hidden">{children}</div>
+        </div>
       </div>
     </StatsCtx.Provider>
   );
@@ -70,9 +73,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
 function Mini({ icon, value, label }: { icon: string; value: string; label: string }) {
   return (
-    <div>
-      <div>{icon}</div>
-      <div className="font-bold">{value}</div>
+    <div className="flex flex-col items-center">
+      <div className="badge h-9 w-9 text-base">{icon}</div>
+      <div className="mt-1 font-bold">{value}</div>
       <div className="text-[10px] opacity-70">{label}</div>
     </div>
   );

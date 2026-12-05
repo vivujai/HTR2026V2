@@ -33,14 +33,14 @@ export default function ProfilePage() {
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section className="card p-5">
           <h3 className="font-bold">🎯 Mission Progress</h3>
-          <p className="mt-2 text-4xl font-bold text-forest-700">{s.missions_completed}</p>
+          <p className="mt-2 text-4xl font-bold text-navy-700">{s.missions_completed}</p>
           <p className="text-sm text-gray-500">Missions Completed</p>
-          <Link href="/missions" className="mt-2 inline-block text-sm font-semibold text-forest-700">View All Missions →</Link>
+          <Link href="/missions" className="mt-2 inline-block text-sm font-semibold text-navy-700">View All Missions →</Link>
         </section>
         <section className="card p-5">
           <h3 className="font-bold">🔥 Consistency</h3>
           <p className="mt-2 text-xs text-gray-500">Current Streak</p>
-          <p className="text-3xl font-bold text-forest-700">{s.current_streak} Days</p>
+          <p className="text-3xl font-bold text-navy-700">{s.current_streak} Days</p>
           <p className="mt-2 text-xs text-gray-500">Longest Streak</p>
           <p className="text-xl font-bold">{s.longest_streak} Days 🏅</p>
         </section>
@@ -53,8 +53,8 @@ export default function ProfilePage() {
         <p>Level {s.level} · {s.plant.name}{p.tier ? ` · ${p.tier}` : ""}</p>
         {p.footprint && (
           <>
-            <p className="mt-2 text-gray-500">Estimated annual footprint</p>
-            <p>{(p.footprint.total / 1000).toFixed(1)} t CO2e (transport {p.footprint.transportation} kg, food {p.footprint.food} kg, shopping {p.footprint.shopping} kg, energy {p.footprint.energy} kg)</p>
+            <p className="mt-2 text-gray-500">Estimated monthly baseline</p>
+            <p>{Math.round(p.footprint.total)} kg CO2e a month (transport {Math.round(p.footprint.transportation)} kg, food {Math.round(p.footprint.food)} kg)</p>
           </>
         )}
         <Link href="/survey" className="btn-outline mt-4 inline-block">Retake Survey</Link>
@@ -75,7 +75,7 @@ function Tile({ value, label, sub }: { value: string; label: string; sub: string
 
 function Eq({ icon, value, label }: { icon: string; value: number | string; label: string }) {
   return (
-    <div className="rounded-xl bg-sage-50 p-4">
+    <div className="rounded-xl bg-mist-50 p-4">
       <div className="text-3xl" aria-hidden>{icon}</div>
       <p className="text-2xl font-bold">{value}</p>
       <p className="text-xs text-gray-500">{label}</p>

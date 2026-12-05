@@ -1,38 +1,51 @@
 @import "tailwindcss";
 
+/* GreenQuest palette: teal-green canvas, navy ink, white rounded "phone screen" cards. */
 @theme inline {
-  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
-  --color-forest-950: #16301e;
-  --color-forest-900: #1f3d28;
-  --color-forest-800: #264a31;
-  --color-forest-700: #2f5d3a;
-  --color-forest-600: #3d7049;
-  --color-sage-50: #f4f6f2;
-  --color-sage-100: #eaf0e6;
-  --color-sage-200: #d6e3cf;
-  --color-sage-300: #a9bba4;
-  --color-mint-100: #e8f6ea;
-  --color-mint-200: #c9ecc7;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --color-navy-950: #141542;
+  --color-navy-900: #1b1c57;
+  --color-navy-800: #23246b;
+  --color-navy-700: #2c2e82;
+  --color-navy-600: #3b3e9c;
+  --color-mist-50: #f5f8fb;
+  --color-mist-100: #eef2f7;
+  --color-mist-200: #dde4ee;
+  --color-mist-300: #b3bccc;
+  --color-leaf-100: #e3f7ef;
+  --color-leaf-200: #c3eedc;
+  --color-leaf-400: #4fd3a1;
+  --color-leaf-500: #33c08d;
+  --color-leaf-600: #24a676;
+  --color-blush-500: #ff4f8b;
 }
 
 body {
-  background: var(--color-sage-50);
-  color: #1f2a22;
+  background: var(--color-leaf-500);
+  color: var(--color-navy-900);
   font-family: var(--font-sans);
 }
 
+/* The rounded navy-bezel frame that wraps app content, like a phone screen. */
+.screen {
+  @apply rounded-[36px] border-[6px] border-navy-800 bg-white shadow-[0_18px_40px_rgba(20,21,66,0.25)];
+}
 .card {
-  @apply rounded-2xl bg-white shadow-[0_2px_12px_rgba(31,61,40,0.08)];
+  @apply rounded-3xl border border-mist-100 bg-white shadow-[0_4px_18px_rgba(35,36,107,0.08)];
 }
 .btn {
-  @apply rounded-lg bg-forest-700 px-4 py-2.5 font-semibold text-white transition hover:bg-forest-800 disabled:cursor-not-allowed disabled:bg-sage-300;
+  @apply rounded-full bg-navy-800 px-5 py-2.5 font-semibold text-white transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-mist-300;
 }
 .btn-outline {
-  @apply rounded-lg border-2 border-forest-600 bg-white px-4 py-2 font-semibold text-forest-700 transition hover:bg-mint-100;
+  @apply rounded-full border-2 border-navy-800 bg-white px-5 py-2 font-semibold text-navy-800 transition hover:bg-leaf-100;
 }
 .pill {
-  @apply rounded-full bg-mint-200 px-2.5 py-0.5 text-xs font-bold text-forest-800;
+  @apply rounded-full border-2 border-leaf-500 bg-white px-2.5 py-0.5 text-xs font-bold text-navy-800;
+}
+/* Round icon badge, ethy-style: white disc with a green ring. */
+.badge {
+  @apply flex shrink-0 items-center justify-center rounded-full border-2 border-leaf-500 bg-white;
 }
 .input {
-  @apply w-full rounded-lg border border-sage-200 bg-white px-3 py-2.5 outline-none focus:border-forest-600 focus:ring-2 focus:ring-mint-200;
+  @apply w-full rounded-xl border border-mist-200 bg-white px-3 py-2.5 outline-none focus:border-leaf-500 focus:ring-2 focus:ring-leaf-200;
 }

@@ -25,7 +25,7 @@ export function MissionCard({ m, onComplete }: { m: Mission; onComplete?: (id: s
     <div className={`card p-5 ${done ? "opacity-70" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sage-100 text-lg" aria-hidden>{CATEGORY_ICON[m.category] ?? "🌿"}</span>
+          <span className="badge h-10 w-10 text-lg" aria-hidden>{CATEGORY_ICON[m.category] ?? "🌿"}</span>
           <div>
             <h3 className="font-bold">{m.title}</h3>
             <p className="text-xs capitalize text-gray-500">{m.category}</p>
@@ -50,7 +50,7 @@ export function MissionCard({ m, onComplete }: { m: Mission; onComplete?: (id: s
           {busy ? "Completing..." : "Complete Mission"}
         </button>
       )}
-      {done && <p className="mt-3 text-sm font-semibold text-forest-700">✓ Completed</p>}
+      {done && <p className="mt-3 text-sm font-semibold text-navy-700">✓ Completed</p>}
     </div>
   );
 }

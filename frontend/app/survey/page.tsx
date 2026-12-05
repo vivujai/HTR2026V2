@@ -63,22 +63,24 @@ export default function SurveyPage() {
 
   if (loading)
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-sage-200 border-t-forest-700" />
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <div className="screen flex flex-col items-center gap-4 p-10">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-mist-200 border-t-navy-700" />
         <h2 className="text-xl font-bold">Finding your biggest opportunities...</h2>
         <p className="text-sm text-gray-500">This may take a few seconds.</p>
+        </div>
       </main>
     );
 
   return (
     <main className="min-h-screen">
-      <div className="h-1.5 bg-sage-200">
-        <div className="h-full bg-forest-700 transition-all" style={{ width: `${((i + 1) / QUESTIONS.length) * 100}%` }} />
+      <div className="h-1.5 bg-white/40">
+        <div className="h-full bg-navy-700 transition-all" style={{ width: `${((i + 1) / QUESTIONS.length) * 100}%` }} />
       </div>
       <div className="flex min-h-[calc(100vh-6px)] items-center justify-center gap-16 p-6">
-        <div className="hidden text-[150px] opacity-30 lg:block" aria-hidden>{q.art}</div>
-        <div className="card w-full max-w-md p-7">
-          <p className="text-xs font-semibold text-forest-700">{q.section}</p>
+        <div className="hidden text-[150px] lg:block" aria-hidden>{q.art}</div>
+        <div className="screen w-full max-w-md p-7">
+          <p className="text-xs font-semibold text-navy-700">{q.section}</p>
           <p className="text-[11px] text-gray-400">Question {i + 1} of {QUESTIONS.length}</p>
           <h1 className="mb-5 mt-1 text-xl font-bold">{q.title}</h1>
           <div className="flex flex-col gap-2.5" role={q.multi ? "group" : "radiogroup"}>
@@ -91,9 +93,9 @@ export default function SurveyPage() {
                   role={q.multi ? "checkbox" : "radio"}
                   aria-checked={on}
                   onClick={() => pick(v)}
-                  className={`flex items-center gap-3 rounded-lg border px-4 py-2.5 text-left text-sm transition ${on ? "border-forest-600 bg-mint-100" : "border-sage-200 hover:bg-sage-50"}`}
+                  className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 text-left text-sm transition ${on ? "border-leaf-500 bg-leaf-100" : "border-mist-200 hover:bg-mist-50"}`}
                 >
-                  <span className={`flex h-4 w-4 shrink-0 items-center justify-center border-2 ${q.multi ? "rounded" : "rounded-full"} ${on ? "border-forest-700 bg-forest-700 text-[10px] text-white" : "border-gray-400"}`}>
+                  <span className={`flex h-4 w-4 shrink-0 items-center justify-center border-2 ${q.multi ? "rounded" : "rounded-full"} ${on ? "border-navy-700 bg-navy-700 text-[10px] text-white" : "border-gray-400"}`}>
                     {on && (q.multi ? "✓" : "")}
                   </span>
                   {label}
@@ -103,7 +105,7 @@ export default function SurveyPage() {
           </div>
           {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
           <div className="mt-6 flex gap-3">
-            {i > 0 && <button className="btn-outline border-sage-200 text-gray-600" onClick={() => setI(i - 1)}>Back</button>}
+            {i > 0 && <button className="btn-outline border-mist-200 text-gray-600" onClick={() => setI(i - 1)}>Back</button>}
             <button className="btn flex-1" disabled={!answered} onClick={() => (last ? finish() : setI(i + 1))}>
               {last ? "Complete Survey" : "Next"}
             </button>

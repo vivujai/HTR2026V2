@@ -6,7 +6,7 @@ import hmac
 import json
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,7 +20,7 @@ from .agents import receipt as receipt_agent
 from .agents import shopping as shopping_agent
 from .store import now_iso, store
 
-app = FastAPI(title="EcoQuest API")
+app = FastAPI(title="GreenQuest API")
 app.add_middleware(CORSMiddleware, allow_origins=[config.FRONTEND_ORIGIN], allow_methods=["*"], allow_headers=["*"])
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
@@ -214,7 +214,8 @@ def commit_alternatives(receipt_id: str, body: CommitBody, user=Depends(current_
         store.insert("commitments", {"user_id": user["id"], "receipt_id": receipt_id, "item": it["name"],
                                      "alternative": it["alternative"]["name"],
                                      "co2_saved_kg": it["alternative"]["co2_saved_kg"]})
-    xp = 10 * len(chosen) + (gm.COMMITMENT_BONUS_XP if len(chosen) >= gm.COMMITMENT_BONUS_MIN else 0)
+    # EcoQuest: committing earns a bonus only once 3+ swaps are chosen.
+    xp = gm.COMMITMENT_BONUS_XP if len(chosen) >= gm.COMMITMENT_BONUS_MIN else 0
     _log(user["id"], "commitment", f"Made {len(chosen)} commitments to try eco-friendly alternatives", "food", xp)
     return {"committed": len(chosen), "xp_earned": xp, "stats": _stats(user["id"])}
 
@@ -248,28 +249,56 @@ def shopping(body: ShopBody, user=Depends(current_user)):
 
 # ---------------- future impact ----------------
 
+IMPACT_CATEGORIES = ("transportation", "food", "shopping", "energy")
+DEFAULT_SHARE = {"transportation": 40, "food": 35, "shopping": 15, "energy": 10}
+
+
 @app.get("/impact")
 def impact(user=Depends(current_user)):
+    """EcoQuest projections: pace = CO2 saved in the last 30 days (min 1 kg);
+    best case adds every active mission done weekly (x4 a month)."""
     acts = store.select("activities", user_id=user["id"])
     stats = gm.compute_stats(acts)
-    breakdown: dict[str, dict] = {c: {"co2_kg": 0.0, "actions": []} for c in ("energy", "food", "shopping", "transportation")}
-    for a in acts:
-        cat = a["category"] if a["category"] in breakdown else ("energy" if a["category"] == "waste" else None)
-        if cat and float(a["co2_kg"]) > 0:
-            breakdown[cat]["co2_kg"] = round(breakdown[cat]["co2_kg"] + float(a["co2_kg"]), 2)
-            breakdown[cat]["actions"].append({"text": a["text"], "co2_kg": a["co2_kg"]})
-    first = min((datetime.fromisoformat(a["created_at"].replace("Z", "+00:00")) for a in acts), default=None)
-    months_active = max(1.0, ((datetime.now(timezone.utc) - first).days / 30) if first else 1.0)
-    monthly = stats["co2_saved_kg"] / months_active
+    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    recent = sum(float(a["co2_kg"] or 0) for a in acts if _when(a["created_at"]) >= cutoff)
+    monthly = max(recent, 1.0)
     active = store.select("missions", user_id=user["id"], status="active")
-    best_monthly = monthly + sum(float(m["co2_kg"]) for m in active) * 4  # every active mission once a week
+    best_monthly = monthly + sum(float(m["co2_kg"]) for m in active) * 4
+
+    totals = {c: 0.0 for c in IMPACT_CATEGORIES}
+    grouped: dict[str, dict[str, dict]] = {c: {} for c in IMPACT_CATEGORIES}
+    for a in acts:
+        co2 = float(a["co2_kg"] or 0)
+        if co2 <= 0:
+            continue
+        cat = a["category"] if a["category"] in totals else "energy"  # reference's fallback bucket
+        totals[cat] += co2
+        g = grouped[cat].setdefault(a["text"], {"text": a["text"], "co2_kg": 0.0, "count": 0})
+        g["co2_kg"] += co2
+        g["count"] += 1
+    lifetime = sum(totals.values())
+    breakdown = {}
+    for c in IMPACT_CATEGORIES:
+        top = sorted(grouped[c].values(), key=lambda x: x["co2_kg"], reverse=True)[:5]
+        breakdown[c] = {
+            "co2_kg": round(totals[c], 1),
+            "percentage": round(totals[c] / lifetime * 100) if lifetime else DEFAULT_SHARE[c],
+            "actions": [{**x, "co2_kg": round(x["co2_kg"], 1)} for x in top],
+        }
     return {
         "stats": stats,
         "breakdown": breakdown,
+        "monthly_pace_kg": round(monthly, 1),
         "projections": {"month": round(monthly, 1), "six_months": round(monthly * 6, 1), "year": round(monthly * 12, 1)},
         "best_case_year": round(best_monthly * 12, 1),
+        "suggestions": sorted(active, key=lambda m: float(m["co2_kg"]), reverse=True)[:3],
         "timeline": [{"month": m, "current": round(monthly * m, 1), "best": round(best_monthly * m, 1)} for m in range(13)],
     }
+
+
+def _when(value: str) -> datetime:
+    d = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
 @app.get("/profile")

@@ -11,19 +11,27 @@ log = logging.getLogger(__name__)
 
 CLIMATIQ_URL = "https://api.climatiq.io/data/v1/estimate"
 CAR_ACTIVITY = "passenger_vehicle-vehicle_type_car-fuel_source_na-engine_size_na-vehicle_age_na-vehicle_weight_na"
-ELECTRICITY_ACTIVITY = "electricity-supply_grid-source_residual_mix"
 
-# Fallback factors, kg CO2e.
+# Fallback factors, kg CO2e (EcoQuest reference values).
 KG_PER_CAR_MILE = 0.404
-KG_PER_BUS_MILE = 0.18
-KG_PER_KWH = 0.39
-KG_PER_FLIGHT = 250.0  # average one-way short/medium-haul flight
-# kg CO2e per kg of food (Poore & Nemecek style averages)
-FOOD_KG_PER_KG = {
-    "beef": 60, "lamb": 24, "cheese": 21, "chocolate": 19, "coffee": 17, "pork": 7, "chicken": 6,
-    "fish": 5, "eggs": 4.5, "rice": 4, "milk": 3, "dairy": 3, "snacks": 2.5, "bread": 1.4,
-    "grains": 1.4, "beverages": 1.0, "produce": 0.9, "legumes": 0.9, "plant_milk": 0.9, "other": 2.0,
-}
+KG_PER_KWH = 0.42
+KM_PER_MILE = 1.60934
+
+# Receipt items: kg CO2e per kg of product, matched on the item name (EcoQuest's fallback table).
+ITEM_FACTORS = [
+    (("beef", "steak", "burger", "lamb"), 27.0),
+    (("cheese", "feta"), 13.5),
+    (("pork", "bacon", "ham"), 12.0),
+    (("chicken", "poultry"), 6.9),
+    (("fish", "salmon", "tuna"), 6.0),
+    (("egg",), 4.8),
+    (("milk",), 3.2),
+    (("rice",), 2.7),
+    (("bean", "lentil"), 0.9),
+    (("banana", "apple", "orange", "berry", "fruit"), 0.7),
+    (("vegetable", "carrot", "broccoli", "lettuce", "spinach"), 0.4),
+]
+DEFAULT_ITEM_FACTOR = 2.0
 
 
 def _climatiq(activity_id: str, parameters: dict, region: str | None = None) -> float | None:
@@ -51,45 +59,56 @@ def car_kg(miles: float) -> float:
     return round(kg if kg is not None else miles * KG_PER_CAR_MILE, 3)
 
 
-def electricity_kg(kwh: float) -> float:
-    kg = _climatiq(ELECTRICITY_ACTIVITY, {"energy": kwh, "energy_unit": "kWh"}, region="US")
-    return round(kg if kg is not None else kwh * KG_PER_KWH, 3)
+def item_factor(name: str) -> float:
+    n = name.lower()
+    return next((f for words, f in ITEM_FACTORS if any(w in n for w in words)), DEFAULT_ITEM_FACTOR)
 
 
-def food_kg(category: str, weight_kg: float) -> float:
-    return round(FOOD_KG_PER_KG.get(category, FOOD_KG_PER_KG["other"]) * weight_kg, 3)
+def item_kg(name: str, weight_kg: float) -> float:
+    return round(item_factor(name) * weight_kg, 3)
 
 
-# ---- Annual footprint from the onboarding survey -------------------------
+# ---- Monthly baseline from the onboarding survey (EcoQuest method) --------
+# Commute: round trip x 20 work days a month. Flights: yearly flying, as the reference adds it.
+# Food: monthly diet estimate. Climatiq is used for commute and flights when a key is set.
 
-DIET_KG = {"meat_most": 3300, "meat_several": 2500, "meat_occasional": 1900,
-           "pescatarian": 1700, "vegetarian": 1400, "vegan": 1100}
-EAT_OUT_EXTRA = {"daily": 600, "4_6_week": 400, "2_3_week": 250, "weekly": 120, "monthly": 50, "rarely": 0}
-CLOTHING_KG = {"monthly": 600, "2_3_months": 350, "few_year": 200, "1_2_year": 100, "rarely": 50}
-NONFOOD_EXTRA = {"online": 300, "big_box": 250, "local": 150, "thrift": 60, "mix": 200}
-HOUSING_KG = {"house": 4000, "apartment": 2500, "dorm": 1500, "shared": 1800, "family": 2500}
-ENERGY_CONTROL = {"full": 1.0, "some": 0.8, "limited": 0.6, "none": 0.5}
-COMMUTE_FACTOR = {"drive_alone": KG_PER_CAR_MILE, "carpool": KG_PER_CAR_MILE / 2.5, "public": KG_PER_BUS_MILE,
-                  "bike": 0, "walk": 0, "home": 0, "mix": 0.15}
 COMMUTE_MILES = {"under_5": 3, "5_15": 10, "15_30": 22, "over_30": 40}
-FLIGHTS = {"never": 0, "1_2": 1.5, "3_5": 4, "6_10": 8, "10_plus": 12}
+COMMUTE_KG_PER_MILE = {"drive_alone": 0.404, "carpool": 0.202, "public": 0.14,
+                       "bike": 0, "walk": 0, "home": 0, "mix": 0.25}
+COMMUTE_ACTIVITY = {"drive_alone": CAR_ACTIVITY, "carpool": CAR_ACTIVITY, "mix": CAR_ACTIVITY,
+                    "public": "passenger_train-route_type_commuter_rail"}
+FLIGHT_ACTIVITY = "passenger_flight-route_type_domestic-aircraft_type_na-distance_na-class_na-rf_included"
+FLIGHT_MILES = {"never": 0, "1_2": 2000, "3_5": 5000, "6_10": 10000, "10_plus": 15000}
+FLIGHT_KG = {"never": 0, "1_2": 400, "3_5": 1000, "6_10": 2000, "10_plus": 3000}
+DIET_KG_MONTH = {"meat_most": 250, "meat_several": 180, "meat_occasional": 120,
+                 "pescatarian": 90, "vegetarian": 60, "vegan": 40}
+
+
+def commute_month_kg(mode: str, miles: float) -> float:
+    rate = COMMUTE_KG_PER_MILE.get(mode, 0.25)
+    if not rate:
+        return 0.0
+    km = miles * KM_PER_MILE * 2 * 20
+    kg = _climatiq(COMMUTE_ACTIVITY[mode], {"distance": km, "distance_unit": "km"}, region="US") \
+        if mode in COMMUTE_ACTIVITY else None
+    if kg is not None and mode == "carpool":
+        kg /= 2  # shared car, same split as the fallback rate
+    return kg if kg is not None else rate * miles * 2 * 20
+
+
+def flights_kg(freq: str) -> float:
+    miles = FLIGHT_MILES.get(freq, 0)
+    if not miles:
+        return 0.0
+    kg = _climatiq(FLIGHT_ACTIVITY, {"distance": miles * KM_PER_MILE, "distance_unit": "km", "passengers": 1})
+    return kg if kg is not None else FLIGHT_KG.get(freq, 0)
 
 
 def survey_footprint(s: dict) -> dict:
-    """Annual kg CO2e per category. Commute goes through Climatiq when available."""
-    miles_year = COMMUTE_MILES.get(s.get("commute_distance"), 10) * 2 * 230
-    mode = s.get("commute_mode", "drive_alone")
-    if mode in ("drive_alone", "carpool"):
-        commute = car_kg(miles_year) / (2.5 if mode == "carpool" else 1)
-    else:
-        commute = miles_year * COMMUTE_FACTOR.get(mode, 0.15)
-    transport = commute + FLIGHTS.get(s.get("flights"), 0) * 2 * KG_PER_FLIGHT
-    food = DIET_KG.get(s.get("diet"), 2500) + EAT_OUT_EXTRA.get(s.get("eat_out"), 120)
-    shopping = CLOTHING_KG.get(s.get("clothing"), 200) + NONFOOD_EXTRA.get(s.get("nonfood_where"), 200)
-    if s.get("need_something") == "buy_new":
-        shopping *= 1.2
-    energy = HOUSING_KG.get(s.get("housing"), 2500) * ENERGY_CONTROL.get(s.get("energy_control"), 0.8)
-    out = {k: round(v) for k, v in
-           {"transportation": transport, "food": food, "shopping": shopping, "energy": energy}.items()}
-    out["total"] = sum(out.values())
+    """Monthly baseline kg CO2e: commute + flights (transportation) and diet (food)."""
+    miles = COMMUTE_MILES.get(s.get("commute_distance"), 0)
+    transport = commute_month_kg(s.get("commute_mode") or "", miles) + flights_kg(s.get("flights") or "never")
+    food = DIET_KG_MONTH.get(s.get("diet"), 150) if s.get("diet") else 0
+    out = {"transportation": round(transport, 2), "food": round(food, 2)}
+    out["total"] = round(sum(out.values()), 2)
     return out

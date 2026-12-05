@@ -34,7 +34,7 @@ def test_full_flow():
 
     r = c.post("/missions/generate", json={"answers": SURVEY}, headers=h).json()
     assert 8 <= len(r["missions"]) <= 12
-    assert r["tier"] == "Beginner" and "energy" not in r["opportunities"]
+    assert r["tier"] == "Intermediate" and "energy" not in r["opportunities"]
 
     m = r["missions"][0]
     done = c.post(f"/missions/{m['id']}/complete", headers=h).json()
@@ -45,10 +45,10 @@ def test_full_flow():
     assert log["activity"]["category"] == "transportation" and log["activity"]["co2_kg"] > 0
 
     rec = c.post("/receipts/scan", files={"file": ("r.jpg", b"fakejpeg", "image/jpeg")}, headers=h).json()
-    assert rec["demo"] and rec["xp_earned"] == 30
+    assert rec["demo"] and rec["xp_earned"] == 50
     idx = [i for i, it in enumerate(rec["items"]) if it["alternative"]][:3]
     com = c.post(f"/receipts/{rec['id']}/commit", json={"item_indexes": idx}, headers=h).json()
-    assert com["xp_earned"] == 80
+    assert com["xp_earned"] == 50
 
     with c.stream("POST", "/shopping/generate", json={"query": "Going to Tom Thumb"}, headers=h) as s:
         events = [json.loads(line[6:]) for line in s.iter_lines() if line.startswith("data: ")]
