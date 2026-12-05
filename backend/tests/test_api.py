@@ -4,7 +4,7 @@ import os
 import tempfile
 
 os.environ["LOCAL_DB_PATH"] = os.path.join(tempfile.mkdtemp(), "db.json")
-for k in ("ANTHROPIC_API_KEY", "CLIMATIQ_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+for k in ("GEMINI_API_KEY", "CLIMATIQ_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
     os.environ[k] = ""
 
 from fastapi.testclient import TestClient  # noqa: E402

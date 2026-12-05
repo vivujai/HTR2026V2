@@ -28,7 +28,7 @@ Return JSON: {{"category": str, "summary": str, "mode": str|null, "distance_km":
 
 
 def estimate(text: str) -> dict:
-    data = ai.claude_json(PROMPT.format(text=text.replace('"', "'"), cats=list(CATEGORIES), modes=list(ALT_KG_PER_KM)))
+    data = ai.gemini_json(PROMPT.format(text=text.replace('"', "'"), cats=list(CATEGORIES), modes=list(ALT_KG_PER_KM)))
     if not isinstance(data, dict) or data.get("category") not in CATEGORIES:
         data = _rules(text)
     cat = data["category"]

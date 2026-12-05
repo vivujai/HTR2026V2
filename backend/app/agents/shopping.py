@@ -1,7 +1,7 @@
 """AI Shopping Assistant.
 
-- chat(): a Claude chatbot grounded in the user's profile, commitments and the season,
-  with a rule-based stand-in when ANTHROPIC_API_KEY is not set.
+- chat(): a Gemini chatbot grounded in the user's profile, commitments and the season,
+  with a rule-based stand-in when GEMINI_API_KEY is not set.
 - stream(): a ReAct-style LangGraph loop (think -> act -> observe) that streams its
   thoughts, then returns a personalized sustainable shopping list."""
 from __future__ import annotations
@@ -64,7 +64,7 @@ def agent_node(state: ShopState) -> ShopState:
     tools = make_tools(state["context"])
     pad = state.get("scratchpad", [])
     prompt = AGENT_PROMPT.format(query=state["query"], tools=list(tools), scratchpad=json.dumps(pad)[:6000])
-    data = ai.claude_json(prompt)
+    data = ai.gemini_json(prompt)
     if not isinstance(data, dict):
         return _scripted_step(state)
     if data.get("final") and isinstance(data["final"], list):
@@ -96,7 +96,7 @@ SCRIPT = [
 
 
 def _scripted_step(state: ShopState) -> ShopState:
-    """Deterministic agent used without a Claude key (or if Claude misbehaves)."""
+    """Deterministic agent used without a Gemini key (or if Gemini misbehaves)."""
     pad = state.get("scratchpad", [])
     done = {p.get("tool") for p in pad}
     for thought, tool in SCRIPT:
@@ -194,27 +194,27 @@ def _facts(ctx: dict) -> str:
 
 
 def chat(messages: list[dict], context: dict) -> Iterator[dict]:
-    """Yields {"type": "text", "text"} deltas, then {"type": "done", "mode": "claude" | "standin"}."""
-    if ai.claude_enabled():
+    """Yields {"type": "text", "text"} deltas, then {"type": "done", "mode": "gemini" | "standin"}."""
+    if ai.enabled():
         sent = False
         try:
-            for delta in ai.claude_stream(CHAT_SYSTEM.format(facts=_facts(context)), messages):
+            for delta in ai.gemini_stream(CHAT_SYSTEM.format(facts=_facts(context)), messages):
                 sent = True
                 yield {"type": "text", "text": delta}
-            yield {"type": "done", "mode": "claude"}
+            yield {"type": "done", "mode": "gemini"}
             return
         except Exception as e:
-            log.warning("Claude chat failed (%s); using stand-in", e)
+            log.warning("Gemini chat failed (%s); using stand-in", e)
             if sent:  # part of a reply already went out: end it rather than mixing in a second answer
                 yield {"type": "text", "text": "\n\n(The assistant lost its connection. Please try again.)"}
-                yield {"type": "done", "mode": "claude"}
+                yield {"type": "done", "mode": "gemini"}
                 return
     yield {"type": "text", "text": standin_reply(messages[-1]["content"], context)}
     yield {"type": "done", "mode": "standin"}
 
 
 def standin_reply(text: str, ctx: dict) -> str:
-    """Rule-based reply used without a Claude key: built only from the user's data and the produce calendar."""
+    """Rule-based reply used without a Gemini key: built only from the user's data and the produce calendar."""
     t = text.lower()
     diet = (ctx.get("profile") or {}).get("diet")
     s = season(date.today())

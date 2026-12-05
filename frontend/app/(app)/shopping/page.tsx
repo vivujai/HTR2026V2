@@ -77,7 +77,7 @@ function Chat() {
         ))}
         <div ref={end} />
       </div>
-      {standin && <p className="mt-2 text-xs text-gray-400">Running the stand-in assistant (no Claude key on the server).</p>}
+      {standin && <p className="mt-2 text-xs text-gray-400">Running the stand-in assistant (no Gemini key on the server).</p>}
       {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
       <form className="mt-3 flex gap-2" onSubmit={send}>
         <label htmlFor="chat" className="sr-only">Message</label>

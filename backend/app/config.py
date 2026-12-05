@@ -9,9 +9,8 @@ try:  # optional .env support without adding a dependency
 except FileNotFoundError:
     pass
 
-# Claude powers the shopping chatbot (and the list agent) when set; otherwise a stand-in runs.
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 CLIMATIQ_API_KEY = os.getenv("CLIMATIQ_API_KEY", "")
 CLIMATIQ_DATA_VERSION = os.getenv("CLIMATIQ_DATA_VERSION", "^21")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
