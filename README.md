@@ -9,6 +9,7 @@ Personal hobby project, inspired by the EcoQuest hackathon demo and styled after
 - **AI Shopping Assistant**: a Gemini chatbot for sustainable swaps, grounded in your profile, commitments and the season; plus a ReAct-style LangGraph agent that builds a list from your commitments and what's in season
 - **Future Impact**: category breakdown, 1/6/12-month projections, timeline, downloadable share card
 - **Profile**: totals, equivalents (trees, miles not driven, LED hours), streaks
+- **Friends**: add a friend by email; once they accept, you see each other's profile, name, email and score
 
 ## How the numbers work (EcoQuest method)
 

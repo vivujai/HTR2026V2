@@ -339,8 +339,124 @@ def _when(value: str) -> datetime:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+def _display_name(user: dict) -> str:
+    return user.get("name") or user["email"].split("@")[0]
+
+
+def _profile(user: dict) -> dict:
+    prof = store.select("profiles", user_id=user["id"])
+    return {"id": user["id"], "email": user["email"], "name": _display_name(user), "stats": _stats(user["id"]),
+            "tier": prof[-1]["tier"] if prof else None, "footprint": prof[-1]["footprint"] if prof else None}
+
+
 @app.get("/profile")
 def profile(user=Depends(current_user)):
-    prof = store.select("profiles", user_id=user["id"])
-    return {"email": user["email"], "stats": _stats(user["id"]),
-            "tier": prof[-1]["tier"] if prof else None, "footprint": prof[-1]["footprint"] if prof else None}
+    return _profile(user)
+
+
+class NameBody(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+@app.patch("/profile")
+def update_profile(body: NameBody, user=Depends(current_user)):
+    return _profile(store.update("users", user["id"], {"name": body.name.strip()}) or user)
+
+
+# ---------------- friends ----------------
+# Request/accept flow keyed by the email typed in, so the sender learns nothing about whether an
+# account exists, and nobody's data is visible until they accept.
+
+def _friendship_rows(user: dict) -> list[dict]:
+    rows = {r["id"]: r for r in store.select("friendships", requester_id=user["id"])}
+    rows.update({r["id"]: r for r in store.select("friendships", addressee_email=user["email"])})
+    return list(rows.values())
+
+
+def _other_id(row: dict, user: dict) -> str | None:
+    return row["addressee_id"] if row["requester_id"] == user["id"] else row["requester_id"]
+
+
+def _user(user_id: str | None) -> dict | None:
+    rows = store.select("users", id=user_id) if user_id else []
+    return rows[0] if rows else None
+
+
+def _friend_card(u: dict) -> dict:
+    s = _stats(u["id"])
+    return {"id": u["id"], "name": _display_name(u), "email": u["email"], "level": s["level"], "total_xp": s["total_xp"]}
+
+
+class FriendRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+
+
+@app.post("/friends/request")
+def request_friend(body: FriendRequest, user=Depends(current_user)):
+    email = body.email.strip().lower()
+    if "@" not in email:
+        raise HTTPException(422, "Enter a valid email address")
+    if email == user["email"]:
+        raise HTTPException(400, "That's your own email")
+    msg = f"Request sent to {email}. If they have a GreenQuest account, they'll see it on their Friends page."
+    for r in _friendship_rows(user):
+        if r["requester_id"] == user["id"]:
+            if r["addressee_email"] == email:
+                return {"message": msg}
+            continue
+        other = _user(r["requester_id"])
+        if other and other["email"] == email:
+            if r["status"] == "accepted":
+                return {"message": f"You and {_display_name(other)} are already friends"}
+            # They already asked us: accept theirs instead of opening a second request.
+            store.update("friendships", r["id"], {"status": "accepted", "addressee_id": user["id"]})
+            return {"message": f"You and {_display_name(other)} are now friends"}
+    store.insert("friendships", {"requester_id": user["id"], "addressee_email": email, "status": "pending"})
+    return {"message": msg}
+
+
+@app.get("/friends")
+def list_friends(user=Depends(current_user)):
+    friends, incoming, outgoing = [], [], []
+    for r in _friendship_rows(user):
+        if r["status"] == "accepted":
+            other = _user(_other_id(r, user))
+            if other:
+                friends.append({**_friend_card(other), "friendship_id": r["id"]})
+        elif r["requester_id"] == user["id"]:
+            outgoing.append({"id": r["id"], "email": r["addressee_email"], "created_at": r["created_at"]})
+        else:
+            other = _user(r["requester_id"])
+            if other:
+                incoming.append({"id": r["id"], "name": _display_name(other), "email": other["email"],
+                                 "created_at": r["created_at"]})
+    friends.sort(key=lambda f: f["total_xp"], reverse=True)
+    return {"friends": friends, "incoming": incoming, "outgoing": outgoing}
+
+
+@app.post("/friends/{friendship_id}/accept")
+def accept_friend(friendship_id: str, user=Depends(current_user)):
+    rows = store.select("friendships", id=friendship_id, addressee_email=user["email"], status="pending")
+    if not rows:
+        raise HTTPException(404, "Friend request not found")
+    store.update("friendships", friendship_id, {"status": "accepted", "addressee_id": user["id"]})
+    return list_friends(user)
+
+
+@app.delete("/friends/{friendship_id}")
+def remove_friend(friendship_id: str, user=Depends(current_user)):
+    """Decline an incoming request, cancel an outgoing one, or unfriend."""
+    if not any(r["id"] == friendship_id for r in _friendship_rows(user)):
+        raise HTTPException(404, "Friend not found")
+    store.delete("friendships", id=friendship_id)
+    return list_friends(user)
+
+
+@app.get("/friends/{friend_id}/profile")
+def friend_profile(friend_id: str, user=Depends(current_user)):
+    for r in _friendship_rows(user):
+        if r["status"] == "accepted" and _other_id(r, user) == friend_id:
+            other = _user(friend_id)
+            if other:
+                return _profile(other)
+    raise HTTPException(404, "Friend not found")

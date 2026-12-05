@@ -7,6 +7,7 @@ create table if not exists users (
   id uuid primary key default gen_random_uuid(),
   email text unique not null,
   password_hash text not null,
+  name text,                       -- display name shown to friends (falls back to the email's first part)
   created_at timestamptz not null default now()
 );
 
@@ -68,12 +69,24 @@ create table if not exists commitments (
   created_at timestamptz not null default now()
 );
 
+create table if not exists friendships (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references users(id) on delete cascade,
+  addressee_email text not null,   -- lowercased email typed by the requester; may not have an account yet
+  addressee_id uuid references users(id) on delete cascade,  -- set when accepted
+  status text not null default 'pending', -- pending / accepted
+  created_at timestamptz not null default now(),
+  unique (requester_id, addressee_email)
+);
+create index if not exists friendships_addressee_email_idx on friendships (addressee_email);
+
 alter table users enable row level security;
 alter table profiles enable row level security;
 alter table missions enable row level security;
 alter table activities enable row level security;
 alter table receipts enable row level security;
 alter table commitments enable row level security;
+alter table friendships enable row level security;
 
 -- Newer Supabase projects don't auto-grant table access to the API roles.
 -- The backend uses the service_role key only; anon/authenticated get nothing.

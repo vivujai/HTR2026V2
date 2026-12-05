@@ -14,6 +14,7 @@ const NAV = [
   ["/receipts", "Receipt Scanner"],
   ["/shopping", "Shopping Assistant"],
   ["/impact", "Future Impact"],
+  ["/friends", "Friends"],
   ["/profile", "Profile"],
 ];
 

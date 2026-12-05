@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import config
 
-TABLES = ["users", "profiles", "missions", "activities", "receipts", "commitments"]
+TABLES = ["users", "profiles", "missions", "activities", "receipts", "commitments", "friendships"]
 
 
 def now_iso() -> str:
