@@ -4,14 +4,15 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import ai, config, game_mechanics as gm
@@ -22,6 +23,14 @@ from .agents import shopping as shopping_agent
 from .store import now_iso, store
 
 app = FastAPI(title="GreenQuest API")
+log = logging.getLogger("greenquest")
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):
+    # One short line: Vercel truncates full tracebacks, which hid the real cause (e.g. a Supabase error).
+    log.error("%s %s failed: %s: %s", request.method, request.url.path, type(exc).__name__, str(exc)[:500])
+    return JSONResponse({"detail": "Server error"}, status_code=500)
 app.add_middleware(CORSMiddleware, allow_origins=[config.FRONTEND_ORIGIN], allow_methods=["*"], allow_headers=["*"])
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024

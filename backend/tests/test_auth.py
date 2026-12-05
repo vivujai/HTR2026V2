@@ -37,3 +37,13 @@ def test_tampered_and_expired_tokens_rejected():
     expired = base64.urlsafe_b64encode(json.dumps({**claims, "exp": 1}).encode()).decode()
     assert c.get("/me/stats", headers={"Authorization": f"Bearer {expired}.{main._sign(expired)}"}).status_code == 401
     assert c.get("/me/stats", headers={"Authorization": "Bearer garbage"}).status_code == 401
+
+
+def test_unhandled_error_is_short_logged_500(caplog, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("supabase says no")
+
+    monkeypatch.setattr(main.store, "select", boom)
+    r = TestClient(main.app, raise_server_exceptions=False).post(
+        "/auth/login", json={"email": "x@example.com", "password": "secret123"})
+    assert r.status_code == 500 and "RuntimeError: supabase says no" in caplog.text
