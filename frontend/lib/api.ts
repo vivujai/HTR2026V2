@@ -1,4 +1,4 @@
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export function token() {
   return typeof window === "undefined" ? null : localStorage.getItem("eq_token");

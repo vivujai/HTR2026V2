@@ -17,5 +17,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
 # Signs login tokens. Set your own in .env; the default is only for local hobby use.
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
-LOCAL_DB_PATH = os.getenv("LOCAL_DB_PATH", str(Path(__file__).resolve().parent.parent / "local_db.json"))
+# On Vercel only /tmp is writable, and it is wiped when the function goes cold: use Supabase to keep data.
+_default_db = "/tmp/local_db.json" if os.getenv("VERCEL") else str(Path(__file__).resolve().parent.parent / "local_db.json")
+LOCAL_DB_PATH = os.getenv("LOCAL_DB_PATH", _default_db)
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")

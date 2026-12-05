@@ -39,7 +39,17 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` if the API isn't on `http://localhost:8000`.
+The frontend calls `/api/*` and Next.js proxies it to `BACKEND_URL` (default `http://localhost:8000`).
+
+## Deploy on Vercel
+
+Two Vercel projects from this repo:
+
+1. **Backend**: root directory `backend`, framework FastAPI (entrypoint `app/main.py`). Set `SECRET_KEY`, plus any API keys.
+2. **Frontend**: root directory `frontend`, framework Next.js. Set `BACKEND_URL` to the backend's production URL.
+
+Without Supabase the backend stores data in `/tmp`, which Vercel wipes whenever the function goes cold,
+so accounts and progress disappear after a while. Add `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` to keep them.
 
 ### Keys (`backend/.env`)
 
