@@ -112,7 +112,7 @@ def _stats(user_id: str) -> dict:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "claude": ai.claude_enabled(), "gemini": ai.enabled(), "climatiq": bool(config.CLIMATIQ_API_KEY),
+    return {"ok": True, "claude": ai.claude_enabled(), "climatiq": bool(config.CLIMATIQ_API_KEY),
             "supabase": bool(config.SUPABASE_URL and config.SUPABASE_SERVICE_KEY)}
 
 

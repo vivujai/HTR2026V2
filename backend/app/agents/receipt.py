@@ -1,4 +1,4 @@
-"""Receipt scanner: Claude (or Gemini) vision reads the receipt and proposes lower-carbon swaps.
+"""Receipt scanner: Claude vision reads the receipt and proposes lower-carbon swaps.
 
 A vision model beats plain OCR here: it handles missing $ labels, odd table layouts and
 abbreviated item names. Without a key, a clearly labelled demo receipt is returned.
@@ -28,8 +28,6 @@ If the image is not a receipt, return {{"items": []}}."""
 
 def scan(image: bytes, mime_type: str) -> dict:
     data = ai.claude_json(PROMPT, image=image, mime_type=mime_type)
-    if data is None:
-        data = ai.gemini_json(PROMPT, image=image, mime_type=mime_type)
     demo = data is None
     if demo:
         data = DEMO_RECEIPT

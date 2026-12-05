@@ -65,8 +65,6 @@ def agent_node(state: ShopState) -> ShopState:
     pad = state.get("scratchpad", [])
     prompt = AGENT_PROMPT.format(query=state["query"], tools=list(tools), scratchpad=json.dumps(pad)[:6000])
     data = ai.claude_json(prompt)
-    if data is None:
-        data = ai.gemini_json(prompt)
     if not isinstance(data, dict):
         return _scripted_step(state)
     if data.get("final") and isinstance(data["final"], list):
@@ -98,7 +96,7 @@ SCRIPT = [
 
 
 def _scripted_step(state: ShopState) -> ShopState:
-    """Deterministic agent used without a Gemini key (or if Gemini misbehaves)."""
+    """Deterministic agent used without a Claude key (or if Claude misbehaves)."""
     pad = state.get("scratchpad", [])
     done = {p.get("tool") for p in pad}
     for thought, tool in SCRIPT:

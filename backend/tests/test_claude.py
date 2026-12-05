@@ -7,7 +7,7 @@ import uuid
 from types import SimpleNamespace
 
 os.environ.setdefault("LOCAL_DB_PATH", os.path.join(tempfile.mkdtemp(), "db.json"))
-for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+for k in ("ANTHROPIC_API_KEY",):
     os.environ[k] = ""
 
 import pytest  # noqa: E402

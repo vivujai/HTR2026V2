@@ -5,7 +5,7 @@ Personal hobby project, inspired by the EcoQuest hackathon demo and styled after
 
 - **Onboarding survey** (17 questions) → LangGraph workflow builds 8-12 personalized missions
 - **Dashboard**: XP level bar, 7-stage plant, active/completed missions, Quick Activity Log
-- **Receipt Scanner**: Claude (or Gemini) vision reads a receipt, scores each item's CO2, suggests swaps; commit to swaps for bonus XP
+- **Receipt Scanner**: Claude vision reads a receipt, scores each item's CO2, suggests swaps; commit to swaps for bonus XP
 - **AI Shopping Assistant**: a Claude chatbot for sustainable swaps, grounded in your profile, commitments and the season; plus a ReAct-style LangGraph agent that builds a list from your commitments and what's in season
 - **Future Impact**: category breakdown, 1/6/12-month projections, timeline, downloadable share card
 - **Profile**: totals, equivalents (trees, miles not driven, LED hours), streaks
@@ -30,7 +30,7 @@ Personal hobby project, inspired by the EcoQuest hackathon demo and styled after
 | Frontend | Next.js (App Router) + Tailwind CSS |
 | Backend | FastAPI |
 | Data | Supabase (Postgres), or a local JSON file when not configured |
-| Agents | LangGraph + Claude (`claude-opus-5-5` by default) or Gemini (`gemini-2.5-flash`) |
+| Agents | LangGraph + Claude (`claude-opus-5-5` by default) |
 | Emission factors | Climatiq API, with a built-in estimator fallback |
 
 Every external service is optional. With no keys, the app runs end to end on local storage,
@@ -66,8 +66,7 @@ so accounts and progress disappear after a while. Add `SUPABASE_URL` and `SUPABA
 
 ### Keys (`backend/.env`)
 
-- `ANTHROPIC_API_KEY`: from the Claude Console (platform.claude.com). Turns on the Claude shopping chatbot, Claude receipt reading and the Claude shopping-list agent. `ANTHROPIC_MODEL` overrides the model (default `claude-opus-5-5`). Without it, the chatbot answers with a rule-based stand-in and the scanner shows a demo receipt.
-- `GEMINI_API_KEY`: from Google AI Studio. Turns on real mission generation, receipt reading, activity parsing and the shopping agent.
+- `ANTHROPIC_API_KEY`: from the Claude Console (platform.claude.com). Turns on the shopping chatbot, receipt reading, mission generation, activity parsing and the shopping-list agent. `ANTHROPIC_MODEL` overrides the model (default `claude-opus-5-5`). Without it, the chatbot answers with a rule-based stand-in and the scanner shows a demo receipt.
 - `CLIMATIQ_API_KEY`: from climatiq.io. Used for commute, car-trip and electricity emissions.
 - `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`: run `supabase/schema.sql` in the SQL editor first. Without these, data lives in `backend/local_db.json`.
 - `SECRET_KEY`: any long random string; signs login tokens.
@@ -82,7 +81,7 @@ Never commit `.env`.
 1. **Calculate CO2**: annual footprint per category from the survey (Climatiq for commute, estimator fallback).
 2. **Classify profile**: Beginner / Intermediate / Expert from awareness, habits and time budget.
 3. **Identify opportunities**: top 3 impact categories (energy is pushed down when the user can't control it, e.g. dorms).
-4. **Generate missions**: Gemini returns ~10 missions; without a key, a built-in library is used.
+4. **Generate missions**: Claude returns ~10 missions; without a key, a built-in library is used.
 5. **Validate**: every mission is sanitized (lengths, ranges, categories), deduplicated and filtered for diet
    (a vegan never gets meat or dairy advice), topped up to at least 8, capped at 12. XP is always recomputed server-side.
 

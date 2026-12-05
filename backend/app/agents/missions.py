@@ -1,7 +1,7 @@
 """Mission generation workflow (LangGraph).
 
 survey -> calculate CO2 -> classify profile -> identify top 3 opportunities
-       -> generate 8-12 missions (Gemini, or the built-in library) -> validate + sanitize
+       -> generate 8-12 missions (Claude, or the built-in library) -> validate + sanitize
 """
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ Rules:
 
 Return JSON: {{"missions": [{{"title": str, "description": str, "category": one of {CATEGORIES},
 "difficulty": "easy"|"medium"|"hard", "co2_kg": number, "money_saved": number, "xp": number}}]}}"""
-    data = ai.gemini_json(prompt)
+    data = ai.claude_json(prompt)
     raw = data.get("missions", []) if isinstance(data, dict) else []
     return {"raw_missions": raw or library_missions(state)}
 
@@ -156,7 +156,7 @@ def _difficulty(co2_kg: float) -> str:
     return "easy" if co2_kg < 1.5 else "medium" if co2_kg < 3 else "hard"
 
 
-# Hand-written missions used when Gemini isn't configured (and to top up short lists).
+# Hand-written missions used when Claude isn't configured (and to top up short lists).
 LIBRARY = [
     ("food", "Triple-Threat Plant Prep", "Plan three plant-based meals this week that share one bulk ingredient, like dry beans for chili, tacos and a salad. Less waste, less effort.", 3.0, 2.5),
     ("food", "Full Meatless Monday", "Go meat-free for breakfast, lunch and dinner this Monday. Try one new plant-based recipe.", 1.5, 3.0),

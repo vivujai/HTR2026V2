@@ -113,7 +113,7 @@ export default function ReceiptsPage() {
           <div className="mt-6 flex flex-col gap-4">
             {current.demo && (
               <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-                Demo result: add a GEMINI_API_KEY to the backend to read your real receipt.
+                Demo result: add a ANTHROPIC_API_KEY to the backend to read your real receipt.
               </p>
             )}
             <div className="card flex flex-wrap items-center gap-8 p-5">
