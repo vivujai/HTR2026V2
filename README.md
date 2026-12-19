@@ -1,7 +1,7 @@
-# GreenQuest (hobby rebuild)
+# GreenQuest
 
-A gamified sustainability app: grow a digital plant by taking real-world eco-actions.
-Personal hobby project, inspired by the EcoQuest hackathon demo and styled after the ethy app look. Not affiliated with either team.
+A gamified sustainability app: grow a digital plant by taking real-world green-actions.
+Hackathon project inspired by EcoQuest.
 
 - **Onboarding survey** (17 questions) → LangGraph workflow builds 8-12 personalized missions
 - **Dashboard**: XP level bar, 7-stage plant, active/completed missions, Quick Activity Log
@@ -52,59 +52,3 @@ python -m uvicorn app.main:app --reload --port 8000
 cd frontend
 npm install
 npm run dev            # http://localhost:3000
-```
-
-The frontend calls `/api/*` and Next.js proxies it to `BACKEND_URL` (default `http://localhost:8000`).
-
-## Deploy on Vercel
-
-Two Vercel projects from this repo:
-
-1. **Backend**: root directory `backend`, framework FastAPI (entrypoint `app/main.py`). Set `SECRET_KEY`, plus any API keys.
-2. **Frontend**: root directory `frontend`, framework Next.js. Set `BACKEND_URL` to the backend's production URL.
-
-Without Supabase the backend stores data in `/tmp`, which Vercel wipes whenever the function goes cold,
-so accounts and progress disappear after a while. Add `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` to keep them.
-
-### Keys (`backend/.env`)
-
-- `GEMINI_API_KEY`: from Google AI Studio. Turns on the shopping chatbot, receipt reading, mission generation, activity parsing and the shopping-list agent. `GEMINI_MODEL` overrides the model (default `gemini-3.5-flash-lite`). Without it, the chatbot answers with a rule-based stand-in and the scanner shows a demo receipt.
-- `CLIMATIQ_API_KEY`: from climatiq.io. Used for commute, car-trip and electricity emissions.
-- `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`: run `supabase/schema.sql` in the SQL editor first. Without these, data lives in `backend/local_db.json`.
-- `SECRET_KEY`: any long random string; signs login tokens.
-
-Never commit `.env`.
-
-## How it works
-
-### Mission generation
-`POST /missions/generate` runs `backend/app/agents/missions.py`:
-
-1. **Calculate CO2**: annual footprint per category from the survey (Climatiq for commute, estimator fallback).
-2. **Classify profile**: Beginner / Intermediate / Expert from awareness, habits and time budget.
-3. **Identify opportunities**: top 3 impact categories (energy is pushed down when the user can't control it, e.g. dorms).
-4. **Generate missions**: Gemini returns ~10 missions; without a key, a built-in library is used.
-5. **Validate**: every mission is sanitized (lengths, ranges, categories), deduplicated and filtered for diet
-   (a vegan never gets meat or dairy advice), topped up to at least 8, capped at 12. XP is always recomputed server-side.
-
-### XP and plant stages
-`backend/app/game_mechanics.py` is the source of truth.
-
-- XP = category base + 20 × kg CO2 saved, clamped to 10-150.
-- Going from level L to L+1 costs (L + 1) × 60 XP (L1→L2 = 120, L3→L4 = 240).
-- Plant stage from level: Seed (L1-2), Sprout (L3-5), Seedling (L6-8), Sapling (L9-12), Young Tree (L13-16), Mature Tree (L17-20), Ancient Tree (L21+).
-- Stats are recomputed from the activity ledger on every read, so they can't drift.
-- Receipt scan +30 XP; 10 XP per committed swap, +50 bonus at 3+; shopping list +25 XP.
-
-## Tests
-
-```bash
-cd backend && python -m pytest -q
-```
-
-Covers the XP curve, plant stages, stats, streaks, and a full API flow (signup → survey → missions → log → receipt → commitments → shopping stream → impact → profile) with no external keys.
-
-## Notes
-
-- Auth is a simple backend-issued token (hobby scope), not Supabase Auth.
-- Illustrations are emoji and hand-drawn SVGs; no third-party art is bundled.
